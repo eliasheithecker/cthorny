@@ -8,14 +8,17 @@ The viewer ("Scanner Quartett") is a PHP website that displays the aggregated re
 viewer/
 ├── public/
 │   ├── index.php          ← the only page: read parameters, load data, render template
-│   └── style.css
+│   ├── style.css          ← design of the docs, light and dark mode
+│   └── assets/            ← logos, copied from ../assets by `make assets` (not in git)
 ├── src/                   ← namespace Viewer\ (PSR-4)
-│   ├── Config.php         ← where the data comes from (VIEWER_RESULTS_DIR)
+│   ├── Config.php         ← where the data comes from (VIEWER_RESULTS_DIR), project links
 │   ├── Source/            ← AggregatedSource, LocalDirectorySource
 │   ├── Model/             ← AggregatedResult, Window, WindowActor, Traffic, …
-│   └── View/              ← ActorCard, Radar (SVG), Timeline, Levels, Html
+│   └── View/              ← ActorCard, Radar (SVG), Timeline, Levels, Html, Icon
 ├── templates/
 │   ├── page.php           ← full page
+│   ├── site_header.php    ← header with logo, links and colour scheme toggle
+│   ├── site_footer.php    ← footer, same content as in the docs
 │   └── actor_detail.php   ← detail view of a group
 ├── scripts/sample_data.py ← generates sample data
 └── data/results/          ← default data directory
