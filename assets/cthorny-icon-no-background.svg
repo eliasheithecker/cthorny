@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="185" height="185" viewBox="7.5 7.5 185 185" role="img" aria-label="cthorny">
+<title>cthorny</title>
+<path d="M100 100 L84.7 13.3 A88 88 0 0 1 162.2 37.8 Z" fill="#3FC1C9" opacity="0.22"/>
+<g fill="none" stroke="#FFFFFF" stroke-linecap="round">
+<circle cx="100" cy="100" r="88" stroke-width="9"/>
+<circle cx="100" cy="100" r="58" stroke-width="5.4" opacity="0.45"/>
+<circle cx="100" cy="100" r="28" stroke-width="5.4" opacity="0.45"/>
+<line x1="100" y1="16" x2="100" y2="184" stroke-width="5.4" opacity="0.25"/>
+<line x1="16" y1="100" x2="184" y2="100" stroke-width="5.4" opacity="0.25"/>
+</g>
+<line x1="100" y1="100" x2="162.2" y2="37.8" stroke="#3FC1C9" stroke-width="9" stroke-linecap="round"/>
+<circle cx="100" cy="100" r="9" fill="#FFFFFF"/>
+<circle cx="132" cy="58" r="7" fill="#3FC1C9"/>
+<circle cx="62" cy="70" r="5.5" fill="#3FC1C9" opacity="0.5"/>
+<circle cx="138" cy="142" r="5" fill="#3FC1C9" opacity="0.3"/>
+</svg>

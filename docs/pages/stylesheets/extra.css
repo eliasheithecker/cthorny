@@ -1,0 +1,31 @@
+/* Experimental notice at the top of every page.
+   Same muted dark style in both colour schemes, because the header is always dark. */
+.md-banner {
+  background-color: #2b2820;
+  color: #e8cf8a;
+  border-bottom: 1px solid #3d3826;
+}
+
+.cthorny-banner {
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+.cthorny-banner .twemoji svg {
+  fill: currentColor;
+  height: 1.1em;
+  width: 1.1em;
+  margin-right: 0.2em;
+  vertical-align: -0.15em;
+}
+
+/* Logo as the start page's heading (replaces the automatic "Home" title) */
+.md-typeset h1.cthorny-hero {
+  margin: 1rem 0 2rem;
+  text-align: center;
+}
+
+.md-typeset h1.cthorny-hero img {
+  width: 480px;
+  max-width: 100%;
+}

@@ -1,0 +1,9 @@
+# secrets
+terraform.tfvars
+*.auto.tfvars
+# state contains the user data, i.e. the S3 keys
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+crash.log
