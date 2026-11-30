@@ -1,9 +1,4 @@
-# cthorny (continuously thorny)
-
-> [!CAUTION]
-> **Experimental – work in progress.** cthorny is under active development. Code, data formats and documentation may change at any time without notice.
-
-<p>
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/cthorny-logo-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/cthorny-logo-light.svg">
@@ -11,6 +6,10 @@
   </picture>
 </p>
 
+# cthorny (continuously thorny)
+
+> [!CAUTION]
+> **Experimental – work in progress.** cthorny is under active development. Code, data formats and documentation may change at any time without notice.
 cthorny observes how Internet scanners behave. Honeypot sensors run permanently on AWS spot instances, upload their data to S3, and the data is analysed every night.
 
 | Component | Language | What it does |
