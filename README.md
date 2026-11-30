@@ -1,3 +1,6 @@
+> [!NOTE]
+> Experimental and work in progress – things may still change.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/cthorny-logo-dark.svg">
@@ -6,11 +9,15 @@
   </picture>
 </p>
 
+<h3 align="center">
+  📖 <a href="https://eliasheithecker.github.io/cthorny/">Read the documentation</a>
+</h3>
+
 # cthorny (continuously thorny)
 
-> [!CAUTION]
-> **Experimental – work in progress.** cthorny is under active development. Code, data formats and documentation may change at any time without notice.
-cthorny observes how Internet scanners behave. Honeypot sensors run permanently on AWS spot instances, upload their data to S3, and the data is analysed every night.
+cthorny observes how Internet scanners behave, with a focus on **research scanners** such as Censys, Shodan or driftnet: Which protocols do they speak, how deeply do they interact, and which IPs do they come from?
+
+To find out, cthorny runs sensors permanently on AWS spot instances in many regions. Each sensor is both a **telescope** that records every incoming packet and a **honeypot** that answers on SSH, Telnet, SMTP and LDAP and logs what the client does. The sensors upload their data to S3 every 10 minutes. Every night, the analyser maps the source IPs to known scanners and rates their interaction depth, and the viewer shows the results as one card per scanner group.
 
 | Component | Language | What it does |
 |---|---|---|
@@ -28,6 +35,10 @@ cd thorny/deploy/aws-spot-one-time && terraform apply     # launch sensors on AW
 ```
 
 ## Documentation
+
+Online: **<https://eliasheithecker.github.io/cthorny/>**
+
+Locally:
 
 ```bash
 make -C docs      # http://localhost:8000
