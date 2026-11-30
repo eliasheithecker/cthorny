@@ -12,6 +12,10 @@ final class Config
 {
     public const DEFAULT_RESULTS_DIR = 'data/results';
 
+    /** Links in Kopf- und Fußzeile (wie in den Docs) */
+    public const DOCS_URL = 'https://eliasheithecker.github.io/cthorny/';
+    public const REPO_URL = 'https://github.com/eliasheithecker/cthorny';
+
     /** VIEWER_RESULTS_DIR: Verzeichnis mit aggregated/YYYY-MM-DD.json, relativ zu viewer/ oder absolut. */
     public static function source(): AggregatedSource
     {

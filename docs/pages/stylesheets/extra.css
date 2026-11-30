@@ -99,31 +99,43 @@ html [data-md-color-scheme="slate"][data-md-color-primary] .md-nav--primary .md-
 
 /* dark mode (default values) */
 .md-footer {
-  --cthorny-footer-bg: #04161d;
+  --cthorny-footer-bg: #03212a;
   --cthorny-footer-accent: #3fc1c9;
-  --cthorny-footer-glow: #3fc1c91f;
+  --cthorny-footer-glow: #3fc1c912;
   --cthorny-footer-line: #3fc1c929;
   --md-footer-fg-color: #e4f2f4;
   --md-footer-fg-color--light: #a7c3c8;
   --md-footer-fg-color--lighter: #6d8e95;
-  --cthorny-fade-overlap: 12rem;
-  --cthorny-fade-length: 24rem;
+  --cthorny-fade-overlap: 6rem;    /* how far the gradient reaches above the footer */
+  --cthorny-fade-length: 16rem;    /* overlap + part inside the footer; must stay shorter than
+                                      the footer, otherwise the gradient sticks out below it */
+  --cthorny-footer-offset: 6rem;   /* space above the footer content */
+  /* dark mode only: before the footer gradient, the page fades very softly into the
+     header colour over this distance */
+  --cthorny-pre-fade: 48rem;
+  --cthorny-pre-hold: 6rem;        /* header colour held before the footer gradient starts */
+  --cthorny-pre-color: #040c0f;
 }
 
 /* light mode */
 [data-md-color-scheme="default"] .md-footer {
-  --cthorny-footer-bg: #e0f0f3;
+  --cthorny-footer-bg: #c9eaed;
   --cthorny-footer-accent: #0b6f78;
-  --cthorny-footer-glow: #0e7c8614;
+  --cthorny-footer-glow: #0e7c8612;
   --cthorny-footer-line: #0e7c8624;
   --md-footer-fg-color: #1f2a33;
   --md-footer-fg-color--light: #42565f;
-  --md-footer-fg-color--lighter: #5b6f77;
+  --md-footer-fg-color--lighter: #465a62;
+  --cthorny-fade-overlap: 3rem;    /* light mode: reaches less into the page text */
+  --cthorny-fade-length: 13rem;
+  --cthorny-pre-fade: 0rem;        /* no pre-fade in light mode */
+  --cthorny-pre-hold: 0rem;
+  --cthorny-pre-color: var(--md-default-bg-color);
 }
 
 .md-footer {
   position: relative;
-  padding-top: calc(var(--cthorny-fade-length) - var(--cthorny-fade-overlap));
+  padding-top: var(--cthorny-footer-offset);
   background: linear-gradient(
     to bottom,
     transparent calc(var(--cthorny-fade-length) - var(--cthorny-fade-overlap)),
@@ -131,27 +143,63 @@ html [data-md-color-scheme="slate"][data-md-color-primary] .md-nav--primary .md-
   );
 }
 
-/* the gradient band, drawn behind the page content (no clicks), so text stays on top */
+/* minimum height of the content area: on short pages (e.g. "Coming soon") the footer
+   starts lower on the screen */
+.md-main {
+  min-height: 60vh;
+}
+
+/* the gradient band, drawn behind the page content (no clicks), so text stays on top.
+   Dark mode, from top to bottom: page -> header colour over --cthorny-pre-fade, header
+   colour held for --cthorny-pre-hold, header colour -> footer colour. Both transitions
+   follow a smoothstep curve (many stops, mixed in oklab), so there are no visible bands
+   or kinks. */
 .md-footer::before {
   content: "";
   position: absolute;
-  top: calc(-1 * var(--cthorny-fade-overlap));
+  top: calc(-1 * (var(--cthorny-fade-overlap) + var(--cthorny-pre-fade) + var(--cthorny-pre-hold)));
   left: 0;
   right: 0;
-  height: var(--cthorny-fade-length);
+  height: calc(var(--cthorny-fade-length) + var(--cthorny-pre-fade) + var(--cthorny-pre-hold));
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(
     to bottom,
     var(--md-default-bg-color) 0,
+    color-mix(in oklab, var(--cthorny-pre-color) 2.8%, var(--md-default-bg-color)) calc(var(--cthorny-pre-fade) * 0.1),
+    color-mix(in oklab, var(--cthorny-pre-color) 10.4%, var(--md-default-bg-color)) calc(var(--cthorny-pre-fade) * 0.2),
+    color-mix(in oklab, var(--cthorny-pre-color) 21.6%, var(--md-default-bg-color)) calc(var(--cthorny-pre-fade) * 0.3),
+    color-mix(in oklab, var(--cthorny-pre-color) 35.2%, var(--md-default-bg-color)) calc(var(--cthorny-pre-fade) * 0.4),
+    color-mix(in oklab, var(--cthorny-pre-color) 50.0%, var(--md-default-bg-color)) calc(var(--cthorny-pre-fade) * 0.5),
+    color-mix(in oklab, var(--cthorny-pre-color) 64.8%, var(--md-default-bg-color)) calc(var(--cthorny-pre-fade) * 0.6),
+    color-mix(in oklab, var(--cthorny-pre-color) 78.4%, var(--md-default-bg-color)) calc(var(--cthorny-pre-fade) * 0.7),
+    color-mix(in oklab, var(--cthorny-pre-color) 89.6%, var(--md-default-bg-color)) calc(var(--cthorny-pre-fade) * 0.8),
+    color-mix(in oklab, var(--cthorny-pre-color) 97.2%, var(--md-default-bg-color)) calc(var(--cthorny-pre-fade) * 0.9),
+    var(--cthorny-pre-color) var(--cthorny-pre-fade),
+    var(--cthorny-pre-color) calc(var(--cthorny-pre-fade) + var(--cthorny-pre-hold)),
+    color-mix(in oklab, var(--cthorny-footer-bg) 2.8%, var(--cthorny-pre-color)) calc(var(--cthorny-pre-fade) + var(--cthorny-pre-hold) + (100% - var(--cthorny-pre-fade) - var(--cthorny-pre-hold)) * 0.1),
+    color-mix(in oklab, var(--cthorny-footer-bg) 10.4%, var(--cthorny-pre-color)) calc(var(--cthorny-pre-fade) + var(--cthorny-pre-hold) + (100% - var(--cthorny-pre-fade) - var(--cthorny-pre-hold)) * 0.2),
+    color-mix(in oklab, var(--cthorny-footer-bg) 21.6%, var(--cthorny-pre-color)) calc(var(--cthorny-pre-fade) + var(--cthorny-pre-hold) + (100% - var(--cthorny-pre-fade) - var(--cthorny-pre-hold)) * 0.3),
+    color-mix(in oklab, var(--cthorny-footer-bg) 35.2%, var(--cthorny-pre-color)) calc(var(--cthorny-pre-fade) + var(--cthorny-pre-hold) + (100% - var(--cthorny-pre-fade) - var(--cthorny-pre-hold)) * 0.4),
+    color-mix(in oklab, var(--cthorny-footer-bg) 50.0%, var(--cthorny-pre-color)) calc(var(--cthorny-pre-fade) + var(--cthorny-pre-hold) + (100% - var(--cthorny-pre-fade) - var(--cthorny-pre-hold)) * 0.5),
+    color-mix(in oklab, var(--cthorny-footer-bg) 64.8%, var(--cthorny-pre-color)) calc(var(--cthorny-pre-fade) + var(--cthorny-pre-hold) + (100% - var(--cthorny-pre-fade) - var(--cthorny-pre-hold)) * 0.6),
+    color-mix(in oklab, var(--cthorny-footer-bg) 78.4%, var(--cthorny-pre-color)) calc(var(--cthorny-pre-fade) + var(--cthorny-pre-hold) + (100% - var(--cthorny-pre-fade) - var(--cthorny-pre-hold)) * 0.7),
+    color-mix(in oklab, var(--cthorny-footer-bg) 89.6%, var(--cthorny-pre-color)) calc(var(--cthorny-pre-fade) + var(--cthorny-pre-hold) + (100% - var(--cthorny-pre-fade) - var(--cthorny-pre-hold)) * 0.8),
+    color-mix(in oklab, var(--cthorny-footer-bg) 97.2%, var(--cthorny-pre-color)) calc(var(--cthorny-pre-fade) + var(--cthorny-pre-hold) + (100% - var(--cthorny-pre-fade) - var(--cthorny-pre-hold)) * 0.9),
     var(--cthorny-footer-bg) 100%
   );
 }
 
-/* faint accent glow behind the logo */
+/* light mode: a plain gradient from the page into the footer colour */
+[data-md-color-scheme="default"] .md-footer::before {
+  background: linear-gradient(to bottom, var(--md-default-bg-color), var(--cthorny-footer-bg));
+}
+
+/* faint accent glow in the bottom-left corner: small and weak, so it stays a soft hint
+   and does not show up as a lighter patch */
 .md-footer-meta {
   background:
-    radial-gradient(ellipse 60% 120% at 8% 100%, var(--cthorny-footer-glow), transparent 70%);
+    radial-gradient(ellipse 45% 90% at 0% 100%, var(--cthorny-footer-glow), transparent 70%);
 }
 
 .md-footer-meta__inner {
@@ -164,13 +212,13 @@ html [data-md-color-scheme="slate"][data-md-color-primary] .md-nav--primary .md-
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 1.5rem 3rem;
-  padding: 1.6rem 0.6rem 1.2rem;
+  padding: 1.6rem 0.6rem 4rem;   /* room above the footnote line */
   border-bottom: 1px solid var(--cthorny-footer-line);
   font-size: 0.7rem;
 }
 
 .cthorny-footer__logo img {
-  width: 260px;
+  width: 420px;
   max-width: 100%;
 }
 

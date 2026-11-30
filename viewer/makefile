@@ -28,13 +28,22 @@ else
 COMPOSER := $(DOCKER_RUN) $(COMPOSER_IMAGE)
 endif
 
+# Logos aus assets/ im Repo-Root nach public/assets/ kopieren (dieselben Dateien wie README und Docs)
+ASSETS := $(patsubst ../assets/%,public/assets/%,$(wildcard ../assets/*.svg))
+
+public/assets/%.svg: ../assets/%.svg
+	@mkdir -p public/assets
+	cp $< $@
+
+assets: $(ASSETS)
+
 vendor/autoload.php: composer.json
 	$(COMPOSER) install --no-interaction
 	touch $@
 
 install: vendor/autoload.php
 
-run: vendor/autoload.php
+run: vendor/autoload.php assets
 	@echo "Scanner-Quartett: http://localhost:$(PORT)  (Daten: $(RESULTS_DIR))"
 	$(SERVE)
 
@@ -45,6 +54,6 @@ lint:
 	@find public src templates -name '*.php' -print0 | xargs -0 -n1 $(PHP) -l
 
 clean:
-	rm -rf vendor
+	rm -rf vendor public/assets
 
-.PHONY: install run sample-data lint clean
+.PHONY: install assets run sample-data lint clean
