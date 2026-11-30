@@ -1,6 +1,7 @@
 ---
 hide:
   - navigation
+  - footer    # no "Next" link on the start page
 ---
 
 <h1 class="cthorny-hero">

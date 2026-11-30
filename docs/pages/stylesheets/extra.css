@@ -1,9 +1,69 @@
+/* ------------------------------------------------------------------ theme colours
+   Accent and link colours from the logo (teal #0E7C86 / #3FC1C9) instead of indigo.
+   --md-hue shifts Material's grey tones (dark background, header) from blue (225°)
+   to the petrol hue of the logo and footer (197°), so page and footer match.
+   The double attribute selectors outrank Material's palette rules for primary "black". */
+[data-md-color-scheme="default"][data-md-color-primary] {
+  --md-hue: 197deg;
+  --md-typeset-a-color: #0e7c86;
+  --md-accent-fg-color: #095f67;                 /* hover: darker teal */
+  --md-accent-fg-color--transparent: #0e7c861a;
+  --md-accent-bg-color: #ffffff;
+  --md-accent-bg-color--light: #ffffffb3;
+}
+
+[data-md-color-scheme="slate"][data-md-color-primary] {
+  --md-hue: 197deg;
+  --md-typeset-a-color: #3fc1c9;
+  --md-accent-fg-color: #74d8de;                 /* hover: lighter teal */
+  --md-accent-fg-color--transparent: #3fc1c91a;
+  --md-accent-bg-color: #04161d;
+  --md-accent-bg-color--light: #04161db3;
+}
+
+/* dark mode: darker background (Material: 14 % lightness, here 6 %) and a near-black header
+   with a slight petrol tint (#040C0F, hue 197° like the background) */
+[data-md-color-scheme="slate"][data-md-color-primary] {
+  --md-default-bg-color: hsla(var(--md-hue), 15%, 6%, 1);
+  --md-default-bg-color--light: hsla(var(--md-hue), 15%, 6%, 0.54);
+  --md-default-bg-color--lighter: hsla(var(--md-hue), 15%, 6%, 0.26);
+  --md-default-bg-color--lightest: hsla(var(--md-hue), 15%, 6%, 0.07);
+  --md-code-bg-color: hsla(var(--md-hue), 15%, 10%, 1);
+  --md-code-bg-color--light: hsla(var(--md-hue), 15%, 10%, 0.9);
+  --md-code-bg-color--lighter: hsla(var(--md-hue), 15%, 10%, 0.54);
+  --md-primary-fg-color: #040c0f;
+  --md-primary-fg-color--dark: #040c0f;
+}
+
+[data-md-color-scheme="slate"][data-md-color-primary] .md-header,
+[data-md-color-scheme="slate"][data-md-color-primary] .md-tabs,
+html [data-md-color-scheme="slate"][data-md-color-primary] .md-nav--primary .md-nav__title[for="__drawer"] {
+  background-color: #040c0f;
+}
+
+@media screen and (max-width: 59.984375em) {
+  [data-md-color-scheme="slate"][data-md-color-primary] .md-nav__source {
+    background-color: #040c0f;
+  }
+}
+
+/* primary buttons use the link colour as background; dark text on light teal in dark mode */
+[data-md-color-scheme="slate"][data-md-color-primary] .md-typeset .md-button--primary {
+  color: #04161d;
+}
+
 /* Experimental notice at the top of every page.
-   Same muted dark style in both colour schemes, because the header is always dark. */
+   Dark petrol with teal text from the logo; same in both colour schemes, because the
+   header below it is always dark. */
 .md-banner {
-  background-color: #2b2820;
-  color: #e8cf8a;
-  border-bottom: 1px solid #3d3826;
+  background-color: #072128;
+  color: #a9e2e6;
+  border-bottom: 1px solid #0e3640;
+}
+
+.cthorny-banner strong,
+.cthorny-banner .twemoji {
+  color: #3fc1c9;
 }
 
 .cthorny-banner {
@@ -28,4 +88,138 @@
 .md-typeset h1.cthorny-hero img {
   width: 480px;
   max-width: 100%;
+}
+
+/* ------------------------------------------------------------------ footer
+   Logo, project links and acknowledgements (overrides/partials/copyright.html).
+   Colours are derived from the logo accent (teal #0E7C86 / #3FC1C9, ink #1F2A33):
+   a very dark petrol blue in dark mode, a very light ice blue in light mode.
+   A long gradient leads from the page background into the footer; it starts
+   --cthorny-fade-overlap above the footer, in the empty space below the page text. */
+
+/* dark mode (default values) */
+.md-footer {
+  --cthorny-footer-bg: #04161d;
+  --cthorny-footer-accent: #3fc1c9;
+  --cthorny-footer-glow: #3fc1c91f;
+  --cthorny-footer-line: #3fc1c929;
+  --md-footer-fg-color: #e4f2f4;
+  --md-footer-fg-color--light: #a7c3c8;
+  --md-footer-fg-color--lighter: #6d8e95;
+  --cthorny-fade-overlap: 12rem;
+  --cthorny-fade-length: 24rem;
+}
+
+/* light mode */
+[data-md-color-scheme="default"] .md-footer {
+  --cthorny-footer-bg: #e0f0f3;
+  --cthorny-footer-accent: #0b6f78;
+  --cthorny-footer-glow: #0e7c8614;
+  --cthorny-footer-line: #0e7c8624;
+  --md-footer-fg-color: #1f2a33;
+  --md-footer-fg-color--light: #42565f;
+  --md-footer-fg-color--lighter: #5b6f77;
+}
+
+.md-footer {
+  position: relative;
+  padding-top: calc(var(--cthorny-fade-length) - var(--cthorny-fade-overlap));
+  background: linear-gradient(
+    to bottom,
+    transparent calc(var(--cthorny-fade-length) - var(--cthorny-fade-overlap)),
+    var(--cthorny-footer-bg) 0
+  );
+}
+
+/* the gradient band, drawn behind the page content (no clicks), so text stays on top */
+.md-footer::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--cthorny-fade-overlap));
+  left: 0;
+  right: 0;
+  height: var(--cthorny-fade-length);
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    var(--md-default-bg-color) 0,
+    var(--cthorny-footer-bg) 100%
+  );
+}
+
+/* faint accent glow behind the logo */
+.md-footer-meta {
+  background:
+    radial-gradient(ellipse 60% 120% at 8% 100%, var(--cthorny-footer-glow), transparent 70%);
+}
+
+.md-footer-meta__inner {
+  flex-wrap: wrap;
+}
+
+.cthorny-footer {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.5rem 3rem;
+  padding: 1.6rem 0.6rem 1.2rem;
+  border-bottom: 1px solid var(--cthorny-footer-line);
+  font-size: 0.7rem;
+}
+
+.cthorny-footer__logo img {
+  width: 260px;
+  max-width: 100%;
+}
+
+.cthorny-footer__columns {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 1rem 3rem;
+}
+
+.cthorny-footer__column {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+
+.cthorny-footer__title {
+  margin-bottom: 0.5rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cthorny-footer-accent);
+}
+
+.md-typeset .cthorny-footer p {
+  margin: 0 0 0.4rem;
+  color: var(--md-footer-fg-color--light);
+}
+
+/* [dir] raises specificity above Material's "[dir=ltr] .md-typeset ul li" indent */
+[dir] .md-typeset .cthorny-footer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[dir] .md-typeset .cthorny-footer ul li {
+  margin: 0 0 0.25rem;
+  padding: 0;
+  color: var(--md-footer-fg-color--light);
+}
+
+.md-typeset .cthorny-footer a {
+  color: var(--md-footer-fg-color);
+  transition: color 125ms;
+}
+
+.md-typeset .cthorny-footer a:hover,
+.md-footer .md-copyright a:hover,
+.md-footer .md-social__link:hover {
+  color: var(--cthorny-footer-accent);
 }
