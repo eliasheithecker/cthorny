@@ -55,21 +55,21 @@ theme:
     # default: follow the OS; the toggle cycles system → light → dark
     - media: "(prefers-color-scheme)"
       primary: black
-      accent: indigo
+      accent: custom            # teal from the logo, see stylesheets/extra.css
       toggle:
         icon: material/brightness-auto
         name: Switch to light mode
     - media: "(prefers-color-scheme: light)"
       scheme: default
       primary: black
-      accent: indigo
+      accent: custom            # teal from the logo, see stylesheets/extra.css
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: black
-      accent: indigo
+      accent: custom            # teal from the logo, see stylesheets/extra.css
       toggle:
         icon: material/brightness-4
         name: Switch to system preference
@@ -85,6 +85,12 @@ theme:
     - search.suggest
     - content.code.copy
     - content.tabs.link
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/eliasheithecker/cthorny
+      name: cthorny on GitHub
 
 extra_css:
   - stylesheets/extra.css
