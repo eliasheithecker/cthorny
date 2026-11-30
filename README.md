@@ -1,1 +1,49 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/cthorny-logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/cthorny-logo-light.svg">
+    <img alt="cthorny" src="./assets/cthorny-logo-light.svg" width="360">
+  </picture>
+</p>
+
 # cthorny (continuously thorny)
+
+> [!CAUTION]
+> **Experimental – work in progress.** cthorny is under active development. Code, data formats and documentation may change at any time without notice.
+cthorny observes how Internet scanners behave. Honeypot sensors run permanently on AWS spot instances, upload their data to S3, and the data is analysed every night.
+
+| Component | Language | What it does |
+|---|---|---|
+| [`thorny/`](thorny/) | Go, Bash, Terraform | Honeypot (SSH, Telnet, SMTP, LDAP) plus deploy scripts that turn a cloud VM into a sensor |
+| [`analyser/`](analyser/) | Python, PySpark | Nightly analysis: maps source IPs to scanners and aggregates them into time windows |
+| [`viewer/`](viewer/) | PHP | Website ("Scanner Quartett") that shows the results as one card per scanner group |
+| [`docs/`](docs/) | MkDocs | Technical documentation |
+
+## Quick start
+
+```bash
+make -C analyser run ARGS="--date 2026-11-29"             # analyse one day
+make -C viewer run                                        # view results on http://localhost:8000
+cd thorny/deploy/aws-spot-one-time && terraform apply     # launch sensors on AWS
+```
+
+## Documentation
+
+```bash
+make -C docs      # http://localhost:8000
+```
+
+The docs cover architecture, deployment (local, AWS CLI, Terraform), prerequisites and data formats.
+
+## Acknowledgements
+
+cthorny was created as a student research internship (*Forschungspraktikum*) in cooperation with the University of Münster.
+
+cthorny builds on two existing projects:
+
+- **thorny** by Juri Hoesselbarth ([juriroemer/thorny](https://github.com/juriroemer/thorny)): the original honeypot, developed further here for continuous operation in the cloud.
+- **CAIDA cloud telescope** ([CAIDA/cloudtelescope-public](https://github.com/CAIDA/cloudtelescope-public)): the deploy scripts (bootstrap, upload, spot interruption handling) are based on its `scripts/`.
+
+## License
+
+[MIT](LICENSE)
