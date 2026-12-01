@@ -8,7 +8,9 @@ The viewer ("Scanner Quartett") is a PHP website that displays the aggregated re
 viewer/
 ├── public/
 │   ├── index.php          ← the only page: read parameters, load data, render template
-│   ├── style.css          ← design of the docs, light and dark mode
+│   ├── css/               ← design of the docs, light and dark mode:
+│   │                         tokens (colours), base, site (header, footer),
+│   │                         timeline, cards, dialogs; loaded in this order
 │   └── assets/            ← logos, copied from ../assets by `make assets` (not in git)
 ├── src/                   ← namespace Viewer\ (PSR-4)
 │   ├── Config.php         ← where the data comes from (VIEWER_RESULTS_DIR), project links

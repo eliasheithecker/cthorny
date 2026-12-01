@@ -1,0 +1,126 @@
+/* Scanner Quartett: design tokens
+   Same look as the docs (docs/pages/stylesheets/extra.css): teal accent from the logo,
+   near-black header, frosted glass surfaces and a footer with a long gradient.
+
+   Colour scheme: follows the OS; the toggle in the header pins it with
+   html[data-theme="light" | "dark"]. Every colour is defined once with
+   light-dark(<light>, <dark>), which resolves against the active color-scheme. */
+
+:root {
+  color-scheme: light dark;
+
+  /* page */
+  --bg: light-dark(#ffffff, #0d1012);
+  --surface: light-dark(#f5f8f9, #161b1d);
+  --raised: light-dark(#ffffff, #1c2326);      /* inputs, pills */
+  --text: light-dark(#000000de, #d6dfe2);
+  --muted: light-dark(#0000008a, #93a3a8);
+  --faint: light-dark(#00000052, #5f6f74);
+  --line: light-dark(#00000012, #ffffff12);
+  --border: light-dark(#0000001f, #ffffff21);
+  --hover: light-dark(#0e7c860f, #3fc1c914);
+  --page-glow: light-dark(#4f7fb314, #5f8fc412);
+
+  /* accent (logo teal) */
+  --accent: light-dark(#0e7c86, #3fc1c9);
+  --accent-hover: light-dark(#095f67, #74d8de);
+  --accent-soft: light-dark(#0e7c861a, #3fc1c91f);
+  --on-accent: light-dark(#ffffff, #04161d);
+
+  /* header and dialog heads: near-black in both modes */
+  --header-bg: #040c0f;
+  --header-fg: #ffffff;
+  --header-muted: #ffffffb3;
+  --header-line: #ffffff33;
+  --header-accent: #3fc1c9;
+
+  /* frosted glass: timeline, cards, dialog tiles */
+  --glass-bg: light-dark(#ffffff0a, #ffffff03);
+  --glass-inner: light-dark(#ffffffa6, #ffffff0d);
+  --glass-border: light-dark(#0000001f, #ffffff1f);
+  --glass-highlight: light-dark(#ffffff80, #ffffff12);
+
+  /* timeline */
+  --bar: light-dark(#c9d3d6, #333d41);
+  --bar-missing: light-dark(#e7ecee, #1e2528);
+  --bar-hover: light-dark(#5b6f77, #a7b8bd);
+  --win: light-dark(#3a9aa2, #2a9aa2);
+  --win-bg: light-dark(#0e7c8614, #3fc1c914);
+  --win-num: light-dark(#0b5f66, #8fdde2);
+  --win-missing: light-dark(#bfe0e3, #1f4a4e);
+
+  /* states */
+  --warning: light-dark(#a66300, #f0b45c);
+  --error: light-dark(#c33333, #ff6b6b);
+  --ok: light-dark(#2f7d2f, #6cc46c);
+  --full: #2f9aa3;
+  --half: #e8a54b;
+  --tag-bg: light-dark(#0000000f, #ffffff14);
+  --tag-warn-bg: light-dark(#fde6c8, #4a3415);
+  --tag-warn-fg: light-dark(#8a4b00, #f6c886);
+
+  /* footer */
+  --footer-bg: light-dark(#c9eaed, #03212a);     /* light tint of the logo teal (hue 185°) / deep teal */
+  --footer-fg: light-dark(#1f2a33, #e4f2f4);
+  --footer-fg-light: light-dark(#42565f, #a7c3c8);
+  --footer-fg-lighter: light-dark(#465a62, #8fb0b6);
+  --footer-accent: light-dark(#075860, #3fc1c9);
+  --footer-line: light-dark(#0e7c8624, #3fc1c929);
+  --footer-glow: light-dark(#0e7c863d, #3fc1c942);
+
+  /* interaction, shared by all buttons: smooth transitions; hover = border plus a light
+     fill in the button's colour, the full fill is reserved for the active state */
+  --ease: 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  --hover-mix: 18%;
+}
+
+/* What light-dark() cannot switch, because it only takes colours: which logo is shown, the
+   page gradient and how far the footer gradient reaches above the footer. Dark mode comes
+   from the OS preference or from the toggle, and CSS cannot put both conditions into one
+   selector, so the dark values are written twice. */
+:root {
+  --show-light: block;
+  --show-dark: none;
+  /* ends about the middle of the second card row */
+  --page-gradient: linear-gradient(to bottom, var(--surface), transparent 58rem);
+  --fade-overlap: 18rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --show-light: none;
+    --show-dark: block;
+    /* fades into the header colour, starting lower than in light mode */
+    --page-gradient: linear-gradient(to bottom, transparent 42rem, var(--header-bg) 72rem);
+    --fade-overlap: 16rem;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --show-light: none;
+  --show-dark: block;
+  --page-gradient: linear-gradient(to bottom, transparent 42rem, var(--header-bg) 72rem);
+  --fade-overlap: 16rem;
+}
+
+/* Colour of an actor type, used by cards, filter pills, meters and level ladders; the accent
+   outside a type class. One family to go with the teal accent (similar lightness, moderate
+   saturation, hues spread around the wheel); --on-type has a contrast of at least 6.7:1 on
+   all of them. */
+:root {
+  --type: var(--accent);
+  --on-type: #14181a;
+}
+
+.type-academic { --type: #6ecfab; }     /* mint green */
+.type-anonymous { --type: #e5b86c; }    /* sand */
+.type-commercial { --type: #7bb4e0; }   /* sky blue */
+.type-hobbyist { --type: #e28390; }     /* coral */
+.type-ngo { --type: #b1cd70; }          /* lime */
+.type-isc { --type: #af9adf; }          /* lavender */
+.type-unknown { --type: #9eadb3; }      /* petrol grey */

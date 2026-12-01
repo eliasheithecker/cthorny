@@ -35,7 +35,9 @@ $e = Html::e(...);
     <link rel="icon" href="assets/cthorny-icon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,700;1,400&family=Roboto+Mono:wght@400;700&display=fallback">
-    <link rel="stylesheet" href="style.css">
+    <?php foreach (['tokens', 'base', 'site', 'timeline', 'cards', 'dialogs'] as $css): ?>
+        <link rel="stylesheet" href="css/<?= $css ?>.css">
+    <?php endforeach ?>
 </head>
 <body>
 <?php require __DIR__ . '/site_header.php' ?>

@@ -1,0 +1,267 @@
+/* Scanner Quartett: site header and footer, like the docs */
+
+/* ==================================================================== Header */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--header-bg);
+  color: var(--header-fg);
+  box-shadow: 0 0 0.2rem #0000001a, 0 0.2rem 0.4rem #00000033;
+}
+
+/* on the near-black header and dialog heads */
+.site-header :focus-visible,
+.modal-head :focus-visible {
+  outline-color: var(--header-accent);
+}
+
+.site-header-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  height: 3rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  color: var(--header-fg);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--header-fg);
+  }
+
+  img {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.brand-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.brand-app {
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--header-line);
+  color: var(--header-muted);
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.site-nav a,
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.55rem;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--header-fg);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--ease);
+
+  &:hover {
+    color: var(--header-accent);
+  }
+
+  svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: currentColor;
+  }
+}
+
+/* the toggle shows the icon of the current mode, like the docs */
+.theme-toggle {
+  svg {
+    display: none;
+  }
+
+  &:not([data-mode]) .icon-auto,
+  &[data-mode="auto"] .icon-auto,
+  &[data-mode="light"] .icon-light,
+  &[data-mode="dark"] .icon-dark {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .brand-app,
+  .site-nav a span {
+    display: none;
+  }
+}
+
+/* ==================================================================== Footer */
+
+/* Like the docs: a gradient from the page into the footer colour. It starts --fade-overlap
+   above the footer and runs --fade-into into it, so it ends softly behind the footer
+   content. ::before draws it behind the page content (z-index -1, no clicks), so the cards
+   stay on top. */
+.site-footer {
+  --fade-into: 9rem;
+  position: relative;
+  margin-top: 8rem;    /* free space between the cards and the footer; most of the gradient runs here */
+  padding-top: 8rem;   /* with the margin 16rem from the last cards to the footer content */
+  background:
+    radial-gradient(ellipse 90% 110% at -5% 100%, var(--footer-glow), transparent 75%),   /* glow from the left */
+    linear-gradient(to bottom, transparent var(--fade-into), var(--footer-bg) 0);
+  color: var(--footer-fg);
+  font-size: 0.8rem;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: calc(-1 * var(--fade-overlap));
+    right: 0;
+    left: 0;
+    z-index: -1;
+    height: calc(var(--fade-overlap) + var(--fade-into));
+    background: linear-gradient(to bottom, transparent, var(--footer-bg));
+    pointer-events: none;
+  }
+
+  a {
+    color: var(--footer-fg);
+    text-decoration: none;
+    transition: color 125ms;
+
+    &:hover {
+      color: var(--footer-accent);
+    }
+  }
+
+  > .container {
+    container: footer / inline-size;
+  }
+}
+
+/* Footer layout: always space-between; an item that ends up alone on its line is centred.
+   The columns wrapper is dissolved (display: contents), so logo and columns are items of
+   one flex row. The container queries switch between the three possible arrangements:
+     narrow:  logo, column, column, each alone on its line, centred
+     medium:  logo alone on the first line (centred), the two columns below, space-between
+     wide:    logo and both columns in one row, space-between */
+.footer-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem 3rem;
+  padding: 0 0.6rem 11rem;   /* 11rem from the footer content to the footnote line */
+  border-bottom: 1px solid var(--footer-line);
+  text-align: center;
+}
+
+.footer-logo img {
+  width: 480px;
+  max-width: 100%;
+}
+
+.footer-columns {
+  display: contents;
+}
+
+.footer-column {
+  max-width: 24rem;
+}
+
+/* medium: two columns of 17rem side by side (2 × 17rem + 3rem gap + padding ≈ 730px) */
+@container footer (min-width: 730px) {
+  .footer-main {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .footer-logo {
+    flex: 0 0 100%;       /* alone on the first line … */
+    text-align: center;   /* … and centred */
+  }
+
+  .footer-column {
+    flex: 0 1 17rem;
+  }
+}
+
+/* wide: logo and both columns in one row (logo 480px + 2 × 17rem + 2 × 3rem gaps + padding ≈ 1270px) */
+@container footer (min-width: 1270px) {
+  .footer-main {
+    flex-wrap: nowrap;
+  }
+
+  .footer-logo {
+    flex: 0 1 auto;
+    text-align: left;
+  }
+}
+
+.footer-title {
+  margin-bottom: 0.5rem;
+  color: var(--footer-accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.footer-column {
+  p,
+  li {
+    color: var(--footer-fg-light);
+  }
+
+  p {
+    margin: 0 0 0.4rem;
+    line-height: 1.6;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    margin: 0 0 0.3rem;
+  }
+}
+
+.footer-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.4rem 0.6rem;
+  color: var(--footer-fg-lighter);
+  font-size: 0.75rem;
+}
+
+.footer-social svg {
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: currentColor;
+}

@@ -1,0 +1,196 @@
+/* Scanner Quartett: page base, glass surfaces and small parts used in several places */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* a bit larger than the browser default (16px -> 19px); all rem sizes scale with it */
+html {
+  font-size: 118.75%;
+}
+
+body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(55rem 40rem at -8% 45%, var(--page-glow), transparent 70%) fixed,
+    var(--bg);
+  color: var(--text);
+  font-family: Roboto, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* page gradient (--page-gradient), drawn behind everything and below the footer gradient */
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--page-gradient);
+  pointer-events: none;
+}
+
+a {
+  color: var(--accent);
+
+  &:hover {
+    color: var(--accent-hover);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.container {
+  width: 100%;
+  max-width: 1600px;   /* room for five cards of 290px */
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.page {
+  flex: 1;
+  padding-top: 1.25rem;
+}
+
+.only-light {
+  display: var(--show-light);
+}
+
+.only-dark {
+  display: var(--show-dark);
+}
+
+.mono {
+  font-family: "Roboto Mono", monospace;
+}
+
+.meta,
+.warning {
+  margin: 0.25rem 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.warning {
+  color: var(--warning);
+}
+
+.error,
+.empty {
+  padding: 1rem;
+  border-left: 4px solid var(--error);
+  background: var(--surface);
+}
+
+.empty {
+  border-left-color: var(--muted);
+}
+
+.hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+/* small uppercase labels: timeline fields, dialog tiles, level ladders */
+.tile-label,
+.ladder-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* frosted glass: almost invisible fill, visible mainly through the border */
+.timeline,
+.card,
+.tile,
+.panel {
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+/* tables: the card stats use this as is, the dialog tables build on it */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+td {
+  padding: 2px 4px;
+  border-top: 1px solid var(--line);
+}
+
+/* legend with colour swatches (timeline, traffic) */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0.4rem 0 0.8rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.3rem;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+
+/* bar showing a share, filled in the type colour */
+.meter {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--tag-bg);
+  overflow: hidden;
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--type);
+  }
+}
+
+.tag {
+  display: inline-block;
+  margin: 0 0.25rem 0.2rem 0;
+  padding: 0 0.4rem;
+  border-radius: 3px;
+  background: var(--tag-bg);
+  font-size: 0.72rem;
+
+  small {
+    color: var(--muted);
+  }
+
+  &.warn {
+    background: var(--tag-warn-bg);
+    color: var(--tag-warn-fg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}
