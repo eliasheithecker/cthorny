@@ -1,0 +1,315 @@
+/* Scanner Quartett: filters above the cards, the cards and their radar chart */
+
+/* ==================================================================== Filters and sort */
+
+.controls {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin: 1rem 0;
+  font-size: 0.8rem;
+
+  .filters {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+
+  .group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+}
+
+/* pill links; type pills (.chip) use the colour of their type instead of the accent */
+.pill {
+  --pill-color: var(--accent);
+  --pill-on: var(--on-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+
+  small {
+    color: var(--muted);
+  }
+
+  &:hover {
+    border-color: var(--pill-color);
+    background: color-mix(in srgb, var(--pill-color) var(--hover-mix), var(--raised));
+  }
+
+  &.active,
+  &.active:hover {
+    border-color: var(--pill-color);
+    background: var(--pill-color);
+    color: var(--pill-on);
+  }
+
+  &.active small {
+    color: inherit;
+    opacity: 0.7;
+  }
+}
+
+.pill.chip {
+  --pill-color: var(--type);
+  --pill-on: var(--on-type);
+
+  &::before {
+    content: "";
+    width: 0.6em;
+    height: 0.6em;
+    border-radius: 50%;
+    background: var(--pill-color);
+  }
+
+  &.active::before {
+    background: var(--pill-on);
+    opacity: 0.5;
+  }
+}
+
+/* action instead of filter: fixed on the right, square, with icon */
+.controls .action {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: -0.15rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--raised);
+  color: var(--accent);
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 1px 2px light-dark(#0000001f, #00000080);
+  transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+
+  &:hover {
+    background: color-mix(in srgb, var(--accent) var(--hover-mix), var(--raised));
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.3;
+  }
+
+  .count {
+    padding: 0 0.4rem;
+    border-radius: 3px;
+    background: var(--accent-soft);
+    font-size: 0.75rem;
+    font-weight: normal;
+  }
+}
+
+/* ==================================================================== Cards */
+
+/* as many columns of at least 290px as fit (at most 5), stretched to the full width */
+.cards {
+  --card-gap: 1.1rem;
+  --card-max-cols: 5;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      max(min(290px, 100%), calc((100% - (var(--card-max-cols) - 1) * var(--card-gap)) / var(--card-max-cols))),
+      1fr
+    )
+  );
+  gap: var(--card-gap);
+}
+
+/* each card spans two rows of the card grid (head, body) and shares them via subgrid,
+   so all heads in a row get the height of the tallest one */
+.card {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-width: 0;
+}
+
+/* head: a light gradient in the type colour that ends in a type-coloured line, which glows
+   softly downwards. It rounds its own top corners (card radius minus the 1px border)
+   instead of being clipped by the card, so no other colour shows through at the corners. */
+.card-head {
+  padding: 0.7rem 0.8rem 0.6rem;
+  border-bottom: 3px solid var(--type);
+  border-radius: 9px 9px 0 0;
+  /* light mode 2 % -> 10 % type colour, dark mode 0 % -> 6 % */
+  background: linear-gradient(
+    to bottom,
+    light-dark(color-mix(in srgb, var(--type) 2%, transparent), transparent),
+    light-dark(color-mix(in srgb, var(--type) 10%, transparent), color-mix(in srgb, var(--type) 6%, transparent))
+  );
+  box-shadow: 0 7px 12px -9px color-mix(in srgb, var(--type) 70%, transparent);
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0.6rem 0.8rem 0.8rem;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card-type {
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card-name {
+  margin: 0.25rem 0;
+  font-size: 1.15rem;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.card-id {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.stats {
+  margin: 0.25rem 0 0.6rem;
+
+  td:first-child {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  td:last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Σ score as the trump value (cards and detail dialog) */
+.trump {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--type);
+  color: var(--on-type);
+  font-size: 0.75rem;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+
+  &.big {
+    padding: 4px 10px;
+    font-size: 1rem;
+  }
+}
+
+/* "More" button, animated in two stages:
+   1. card hovered (or focused): border and a light fill in the type colour
+   2. button hovered (or focused): same colours, the arrow extends from "›" to "→" */
+.more {
+  --more-fill: var(--glass-inner);
+  --more-shaft: 0;          /* length of the arrow shaft, 0 … 1 */
+  --more-head: -5px;        /* offset of the arrow head, pulled left while there is no shaft */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.3em;
+  margin-top: auto;
+  padding: 0.35rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  background: var(--more-fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+}
+
+.card:hover .more,
+.card:focus-within .more {
+  --more-fill: color-mix(in srgb, var(--type) var(--hover-mix), var(--glass-inner));
+  border-color: var(--type);
+}
+
+.card .more:hover,
+.card .more:focus-visible {
+  --more-shaft: 1;
+  --more-head: 0px;
+}
+
+/* transforms in viewBox units: the shaft grows from its right end (x = 18) */
+.more-arrow {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  path {
+    transform-box: view-box;
+    transition: transform var(--ease);
+  }
+
+  .shaft {
+    transform: scaleX(var(--more-shaft));
+    transform-origin: 18px 12px;
+  }
+
+  .head {
+    transform: translateX(var(--more-head));
+  }
+}
+
+/* ==================================================================== Radar chart */
+
+/* protocol scores (cards and detail dialog) */
+.radar {
+  display: block;
+  width: min(100%, 240px);
+  height: auto;
+  margin: auto;
+
+  .ring,
+  .axis {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 0.5;
+  }
+
+  .label {
+    font: 9px "Roboto Mono", monospace;
+    fill: var(--muted);
+  }
+
+  .area {
+    fill: color-mix(in srgb, var(--type) 28%, transparent);
+    stroke: color-mix(in srgb, var(--type) 55%, var(--text));
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  .dot {
+    fill: var(--type);
+  }
+}

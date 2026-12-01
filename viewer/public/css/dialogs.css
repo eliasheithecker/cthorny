@@ -1,0 +1,518 @@
+/* Scanner Quartett: dialogs (Popover API): sensor list and detail view of a scanner group */
+
+/* ==================================================================== Dialog frame */
+
+.modal {
+  width: min(1200px, calc(100vw - 2rem));
+  max-height: calc(100vh - 4rem);
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;   /* keeps the dark head inside the rounded corners */
+  /* header colour behind the top corners and page colour behind the bottom ones, so the
+     anti-aliased corner pixels blend with the matching colour instead of flashing */
+  background: linear-gradient(to bottom, var(--header-bg) 3rem, var(--bg) 3rem);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--glass-border), 0 20px 60px #00000059;
+
+  &:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: #00000059;
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+}
+
+/* no scrolling of the page behind an open dialog, and no scroll chaining out of the
+   dialog's scroll areas */
+html:has(.modal:popover-open) {
+  overflow: hidden;
+}
+
+.modal-body,
+.table-scroll {
+  overscroll-behavior: contain;
+}
+
+/* dialog head: like the site header, in both modes */
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 1.25rem 0.75rem;
+  background: var(--header-bg);
+  color: var(--header-fg);
+
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+
+  .meta,
+  .card-type {
+    color: var(--header-muted);
+  }
+}
+
+.modal .close {
+  padding: 0 0.5rem;
+  border: none;
+  background: none;
+  color: var(--header-muted);
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--ease);
+
+  &:hover {
+    color: var(--header-accent);
+  }
+}
+
+.modal-body {
+  overflow: auto;
+  padding: 0 1.25rem 1rem;
+  background: var(--bg);
+}
+
+/* ==================================================================== Tables in dialogs */
+
+/* sensor list and IPs of a group; sticky heads need an opaque background */
+.sensors,
+.instances {
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-bottom: 2px solid var(--border);
+    background: var(--bg);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  td {
+    white-space: nowrap;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  tbody tr:hover {
+    background: var(--hover);
+  }
+}
+
+.sensors {
+  font-size: 0.8rem;
+
+  th {
+    padding: 0.6rem 4px 0.4rem;
+  }
+
+  tr.muted {
+    color: var(--faint);
+  }
+}
+
+.instances {
+  th {
+    padding: 0.4rem 6px;
+  }
+
+  td {
+    padding: 2px 6px;
+  }
+
+  td.host {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .tag {
+    margin: 0;
+  }
+
+  .ok {
+    color: var(--ok);
+  }
+
+  .bad {
+    color: var(--error);
+  }
+
+  /* share of the group's days on which the IP took part */
+  td .meter {
+    display: inline-block;
+    width: 36px;
+    height: 4px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  .none {
+    color: var(--faint);
+  }
+}
+
+.table-scroll {
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+/* ==================================================================== Detail dialog */
+
+.detail {
+  width: min(1000px, calc(100vw - 2rem));
+
+  .modal-head {
+    border-bottom: 3px solid var(--type);
+  }
+
+  h2 {
+    margin: 0.15rem 0 0;
+    font-size: 1.5rem;
+  }
+}
+
+.head-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 1rem;
+}
+
+/* key figures */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.6rem 0.75rem;
+
+  /* headings in the text colour, like the card names */
+  .tile-label {
+    color: var(--text);
+    font-weight: 700;
+  }
+}
+
+.tile-value {
+  font-size: 1.4rem;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-value small,
+.panel h3 small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
+.tile-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+/* panels */
+
+.panel {
+  min-width: 0;
+  padding: 0.75rem 1rem;
+
+  h3 {
+    margin: 0 0 0.6rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text);
+
+    &:not(:first-child) {
+      margin-top: 1.25rem;
+    }
+  }
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.6rem;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+/* ==================================================================== Interaction depth */
+
+/* radar chart and level ladders */
+.depth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+
+  .radar {
+    flex-shrink: 0;
+  }
+}
+
+/* protocol rows: name / ladder label in the first column, meter / steps in the second,
+   score in the third. Widths in rem, so they grow with the font size. */
+.protocols-detail {
+  --label-col: 6rem;   /* fits "APPLICATION" */
+  --score-col: 2.5rem;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: min(100%, 20rem);
+}
+
+.proto.muted {
+  opacity: 0.45;
+}
+
+.proto-head {
+  display: grid;
+  grid-template-columns: var(--label-col) 1fr var(--score-col);
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+
+  .score {
+    text-align: right;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ladder {
+  display: grid;
+  grid-template-columns: var(--label-col) 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.ladder-label {
+  white-space: nowrap;
+}
+
+.steps {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    flex: 1;
+    min-width: 0;
+    padding: 2px 3px;
+    background: var(--tag-bg);
+    color: var(--faint);
+    font-size: 0.62rem;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &:first-child {
+      border-radius: 3px 0 0 3px;
+    }
+
+    &:last-child {
+      border-radius: 0 3px 3px 0;
+    }
+
+    &.on {
+      background: var(--type);
+      color: var(--on-type);
+    }
+
+    &.max {
+      font-weight: bold;
+      box-shadow: inset 0 0 0 1px #00000059;
+    }
+  }
+}
+
+/* ==================================================================== Traffic */
+
+.split-bar {
+  display: flex;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--tag-bg);
+  overflow: hidden;
+}
+
+.full {
+  background: var(--full);
+}
+
+.half {
+  background: var(--half);
+}
+
+/* connection peaks: whole group vs. single scanner instance */
+.peak-matrix {
+  font-size: 0.78rem;
+
+  th {
+    padding: 2px 6px;
+    color: var(--muted);
+    font-weight: normal;
+    text-align: right;
+    white-space: nowrap;
+
+    &.grp {
+      white-space: normal;
+    }
+  }
+
+  thead tr:first-child th {
+    color: var(--text);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  thead small,
+  tbody th small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.65rem;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: normal;
+  }
+
+  tbody th {
+    width: 34%;
+    color: var(--text);
+    text-align: left;
+    white-space: normal;
+  }
+
+  td {
+    padding: 4px 6px;
+    font-size: 1rem;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    vertical-align: top;
+  }
+
+  .grp {
+    border-left: 1px solid var(--border);   /* divider between group and single instance */
+  }
+
+  td .meter {
+    height: 3px;
+    margin-top: 3px;
+  }
+}
+
+/* ==================================================================== Identity */
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0;
+  font-size: 0.78rem;
+
+  dt,
+  small {
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* sensors hit: type stripe as inset shadow, like the cards */
+.sensor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 0.25rem 0.5rem 0.25rem 0.65rem;
+    border: 1px solid var(--glass-border);
+    border-radius: 6px;
+    background: var(--glass-inner);
+    box-shadow: inset 3px 0 0 var(--type);
+    font-size: 0.75rem;
+  }
+
+  .region {
+    margin-right: 0.3rem;
+    color: var(--muted);
+  }
+}
+
+/* ==================================================================== IPs of a group */
+
+.ip-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+
+  input {
+    width: min(260px, 60vw);
+    height: 1.7rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--raised);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.78rem;
+
+    &:focus-visible {
+      border-color: var(--accent);
+      outline: 1px solid var(--accent);
+      outline-offset: 0;
+    }
+  }
+}

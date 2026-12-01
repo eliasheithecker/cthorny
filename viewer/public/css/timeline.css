@@ -1,0 +1,270 @@
+/* Scanner Quartett: timeline at the top of the page (date, window, range, day track) */
+
+.timeline {
+  margin: 0.75rem 0 0.5rem;
+  padding: 0.75rem 1rem 0.5rem;
+}
+
+.timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 2.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.timeline-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+
+  .sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+}
+
+/* ==================================================================== Date */
+
+/* shared look of the small controls: previous / date / next / latest */
+.as-of-nav .step,
+.as-of-nav .latest,
+.date-form input,
+.date-form button {
+  height: 1.9rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.as-of-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+
+  .step {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 1.9rem;
+    font-size: 1.1rem;
+    text-decoration: none;
+
+    &.disabled {
+      border-color: var(--line);
+      color: var(--faint);
+    }
+  }
+
+  .latest {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.3rem;
+    padding: 0 0.6rem;
+    font-size: 0.75rem;
+    text-decoration: none;
+  }
+
+  a {
+    transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+
+    &:hover {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) var(--hover-mix), var(--raised));
+    }
+  }
+}
+
+.date-form {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0;
+
+  input {
+    padding: 0 0.4rem;
+    font-weight: bold;
+  }
+}
+
+/* ==================================================================== Window */
+
+/* segmented switch; all windows, including all time, use the accent */
+.window-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.segmented {
+  display: inline-flex;
+  height: 1.9rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+
+  > a,
+  > span {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 0.75rem;
+    background: var(--raised);
+    color: var(--text);
+    font-size: 0.8rem;
+    text-decoration: none;
+  }
+
+  > * + * {
+    border-left: 1px solid var(--border);
+  }
+
+  > a {
+    transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+
+    &:hover {
+      background: color-mix(in srgb, var(--accent) var(--hover-mix), var(--raised));
+    }
+
+    &.active {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+  }
+
+  > .disabled {
+    color: var(--faint);
+    cursor: not-allowed;
+  }
+}
+
+/* ==================================================================== Day track */
+
+/* bar, day number and month label per day; scrolls when there are many days.
+   No gap between days, so the window band is continuous; the bars keep a 1px gap. */
+.track {
+  display: flex;
+  margin-bottom: 0.4rem;
+  padding-bottom: 1.1rem;   /* room for month names */
+  overflow-x: auto;
+  scrollbar-width: thin;
+
+  .day {
+    position: relative;
+    display: flex;
+    flex: 1 0 21px;   /* wide enough for two-digit day numbers */
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 52px;
+    text-decoration: none;
+  }
+
+  .day + .day .bar {
+    margin-left: 1px;
+  }
+
+  .bar {
+    height: 15px;
+    margin-top: auto;
+    border-radius: 1px;
+    background: var(--bar);
+    transition: height var(--ease), background-color var(--ease);
+  }
+
+  .num {
+    height: 14px;
+    margin-top: 2px;
+    font-size: 0.62rem;
+    line-height: 14px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+
+  .weekend .num {
+    color: var(--faint);
+  }
+
+  .missing .bar {
+    height: 5px;
+    background: var(--bar-missing);
+  }
+
+  .in-window {
+    background: var(--win-bg);
+
+    .bar {
+      background: var(--win);
+    }
+
+    .num {
+      color: var(--win-num);
+    }
+
+    &.missing .bar {
+      background: var(--win-missing);
+    }
+  }
+
+  a.day:hover {
+    .bar {
+      height: 22px;
+      background: var(--bar-hover);
+    }
+
+    .num {
+      color: var(--text);
+    }
+  }
+
+  /* the selected day stays as it is on hover */
+  .selected .bar,
+  a.selected:hover .bar {
+    height: 28px;
+    background: var(--accent);
+  }
+
+  .selected .num,
+  a.selected:hover .num {
+    border-radius: 2px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: bold;
+  }
+
+  .month {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 2px;
+    padding-left: 3px;
+    border-left: 1px solid var(--border);
+    font-size: 0.65rem;
+    color: var(--muted);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* new year: clear divider and bold year */
+  .year-start {
+    margin-left: 4px;
+    box-shadow: -3px 0 0 -1px var(--accent);
+
+    .month {
+      border-left-color: var(--accent);
+      font-weight: bold;
+      color: var(--text);
+    }
+  }
+}
+
+.track-legend {
+  color: var(--muted);
+}
+
+.swatch.sel { background: var(--accent); }
+.swatch.win { background: var(--win); }
+.swatch.avail { background: var(--bar); }
+.swatch.none { background: var(--bar-missing); }

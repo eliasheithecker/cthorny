@@ -24,12 +24,26 @@ $e = Html::e(...);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Scanner Quartett</title>
-    <link rel="stylesheet" href="style.css">
+    <title>Scanner Quartett · cthorny</title>
+    <script>
+        // Farbmodus vor dem ersten Rendern setzen: gespeicherte Wahl (light/dark), sonst Betriebssystem
+        try {
+            const t = localStorage.getItem('cthorny-theme');
+            if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        } catch (e) {}
+    </script>
+    <link rel="icon" href="assets/cthorny-icon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,700;1,400&family=Roboto+Mono:wght@400;700&display=fallback">
+    <?php foreach (['tokens', 'base', 'site', 'timeline', 'cards', 'dialogs'] as $css): ?>
+        <link rel="stylesheet" href="css/<?= $css ?>.css">
+    <?php endforeach ?>
 </head>
 <body>
-<header>
-    <h1>Scanner Quartett</h1>
+<?php require __DIR__ . '/site_header.php' ?>
+
+<div class="page container">
+<header class="page-head">
     <?php if ($result !== null && $window !== null && $timeline !== null): ?>
         <?php $asOf = $result->asOf->format('Y-m-d') ?>
         <section class="timeline" aria-label="Timeline">
@@ -91,7 +105,7 @@ $e = Html::e(...);
                 </div>
             </div>
 
-            <div class="track <?= $query['window'] === 'all' ? 'window-all' : '' ?>">
+            <div class="track">
                 <?php foreach ($timeline->days as $day): ?>
                     <?php
                     $cls = 'day' . ($day['available'] ? '' : ' missing') . ($day['inWindow'] ? ' in-window' : '')
@@ -110,7 +124,7 @@ $e = Html::e(...);
             <ul class="legend track-legend">
                 <li><span class="swatch sel"></span>Selected day</li>
                 <?php if ($query['window'] === 'all'): ?>
-                    <li><span class="swatch win-all"></span>All time (since first result)</li>
+                    <li><span class="swatch win"></span>All time (since first result)</li>
                 <?php else: ?>
                     <li><span class="swatch win"></span>In window (<?= $e(WINDOW_LABELS[$query['window']]) ?> back from selected day)</li>
                 <?php endif ?>
@@ -137,10 +151,10 @@ $e = Html::e(...);
         <div class="filters">
             <div class="group" aria-label="Type">
                 <a href="<?= $e(Html::url($query, ['type' => null])) ?>"
-                   class="<?= $query['type'] === null ? 'active' : '' ?>">All <small><?= $e(array_sum($typeCounts)) ?></small></a>
+                   class="pill <?= $query['type'] === null ? 'active' : '' ?>">All <small><?= $e(array_sum($typeCounts)) ?></small></a>
                 <?php foreach ($typeCounts as $type => $count): ?>
                     <a href="<?= $e(Html::url($query, ['type' => $type])) ?>"
-                       class="chip <?= $e(ActorCard::classForType((string) $type)) ?> <?= $query['type'] === (string) $type ? 'active' : '' ?>">
+                       class="pill chip <?= $e(ActorCard::classForType((string) $type)) ?> <?= $query['type'] === (string) $type ? 'active' : '' ?>">
                         <?= $e($type) ?> <small><?= $e($count) ?></small></a>
                 <?php endforeach ?>
             </div>
@@ -148,7 +162,7 @@ $e = Html::e(...);
                 <span>Sort:</span>
                 <?php foreach (ActorCard::SORTS as $key => $label): ?>
                     <a href="<?= $e(Html::url($query, ['sort' => $key])) ?>"
-                       class="<?= $query['sort'] === $key ? 'active' : '' ?>"><?= $e($label) ?></a>
+                       class="pill <?= $query['sort'] === $key ? 'active' : '' ?>"><?= $e($label) ?></a>
                 <?php endforeach ?>
             </div>
         </div>
@@ -170,27 +184,35 @@ $e = Html::e(...);
         <?php foreach ($cards as $card): ?>
             <?php $a = $card->actor ?>
             <article class="card <?= $e($card->typeClass()) ?>">
-                <div class="card-top">
-                    <span class="card-type"><?= $e($card->type) ?></span>
-                    <span class="trump" title="Sum of the four protocol scores (max. 4)">Σ <?= $e(number_format($card->totalScore, 2)) ?></span>
+                <header class="card-head">
+                    <div class="card-top">
+                        <span class="card-type"><?= $e($card->type) ?></span>
+                        <span class="trump" title="Sum of the four protocol scores (max. 4)">Σ <?= $e(number_format($card->totalScore, 2)) ?></span>
+                    </div>
+                    <div class="card-name"><?= $e($a->id) ?></div>
+                    <div class="card-id"><?= $e($a->editorialSuffix ?? ($a->iscIds !== [] ? 'ISC: ' . implode(', ', $a->iscIds) : $a->idSource)) ?></div>
+                </header>
+
+                <div class="card-body">
+                    <?= Radar::svg($a->protocols) ?>
+
+                    <table class="stats">
+                        <?php foreach ($card->stats as $label => $value): ?>
+                            <tr>
+                                <td><?= $e($label) ?></td>
+                                <td><?= $e($value) ?></td>
+                            </tr>
+                        <?php endforeach ?>
+                    </table>
+
+                    <button type="button" class="more" popovertarget="<?= $e($card->domId()) ?>">
+                        More
+                        <svg class="more-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                            <path class="shaft" d="M5 12h13"/>
+                            <path class="head" d="M13 6l6 6-6 6"/>
+                        </svg>
+                    </button>
                 </div>
-                <div class="card-name"><?= $e($a->id) ?></div>
-                <div class="card-id"><?= $e($a->editorialSuffix ?? ($a->iscIds !== [] ? 'ISC: ' . implode(', ', $a->iscIds) : $a->idSource)) ?></div>
-
-                <?= Radar::svg($a->protocols) ?>
-
-                <table class="stats">
-                    <?php foreach ($card->stats as $label => $value): ?>
-                        <tr>
-                            <td><?= $e($label) ?></td>
-                            <td><?= $e($value) ?></td>
-                        </tr>
-                    <?php endforeach ?>
-                </table>
-
-                <button type="button" class="more" popovertarget="<?= $e($card->domId()) ?>">
-                    More <span aria-hidden="true">→</span>
-                </button>
             </article>
             <?php require __DIR__ . '/actor_detail.php' ?>
         <?php endforeach ?>
@@ -242,7 +264,41 @@ $e = Html::e(...);
         </div>
     </div>
 <?php endif ?>
+</div>
+
+<?php require __DIR__ . '/site_footer.php' ?>
+
 <script>
+    // Farbmodus-Schalter wie in den Docs: System → Hell → Dunkel → System
+    (() => {
+        const button = document.querySelector('.theme-toggle');
+        const root = document.documentElement;
+        const next = { auto: 'light', light: 'dark', dark: 'auto' };
+        const label = { auto: 'Switch to light mode', light: 'Switch to dark mode', dark: 'Switch to system preference' };
+        const show = (mode) => {
+            button.dataset.mode = mode;
+            button.title = label[mode];
+        };
+        show(root.dataset.theme ?? 'auto');
+        button.addEventListener('click', () => {
+            const mode = next[button.dataset.mode];
+            if (mode === 'auto') delete root.dataset.theme; else root.dataset.theme = mode;
+            try {
+                if (mode === 'auto') localStorage.removeItem('cthorny-theme'); else localStorage.setItem('cthorny-theme', mode);
+            } catch (e) {}
+            show(mode);
+        });
+    })();
+
+    // Nur auf Touch-Geräten (ohne Hover): Tippen irgendwo auf eine Karte öffnet ihr
+    // Detail-Modal wie der "More"-Knopf. Nicht bei Knöpfen/Links und nicht bei markiertem Text.
+    const touchOnly = matchMedia('(hover: none)');
+    document.addEventListener('click', (ev) => {
+        const card = ev.target.closest('.card');
+        if (!touchOnly.matches || !card || ev.target.closest('button, a') || getSelection().toString() !== '') return;
+        card.querySelector('.more')?.click();
+    });
+
     // Zeitstrahl horizontal so scrollen, dass der gewählte Tag mittig steht
     (() => {
         const track = document.querySelector('.track');
