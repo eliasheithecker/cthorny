@@ -22,6 +22,7 @@ viewer/
 │   ├── site_header.php    ← header with logo, links and colour scheme toggle
 │   ├── site_footer.php    ← footer, same content as in the docs
 │   └── actor_detail.php   ← detail view of a group
+├── router.php             ← router for `php -S`: redirects unknown paths to /
 ├── scripts/sample_data.py ← generates sample data
 └── data/results/          ← default data directory
 ```

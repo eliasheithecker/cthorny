@@ -12,7 +12,7 @@ from .t3_analyse_traffic import read_connection_attempts, read_half_open_events
 log = logging.getLogger(__name__)
 
 # Spalten von descriptors.csv (ohne Header), siehe s2_pre_process/t3_extract_sensors.
-# Die Reihenfolge ergibt sich aus dem von Spark alphabetisch inferierten JSON-Schema.
+# Die Reihenfolge legt s2_pre_process/t3_extract_sensors.DESCRIPTOR_COLUMNS fest.
 DESCRIPTOR_COLUMNS = [
     "creation", "hostname", "ipv4", "ipv6", "os", "provider", "region", "source_path", "ip_from_dir",
 ]

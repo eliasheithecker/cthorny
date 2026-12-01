@@ -16,10 +16,10 @@ DOCKER_RUN := docker run --rm -v "$(CURDIR)":/app -w /app
 # Lokales PHP/Composer verwenden, sonst auf Docker ausweichen
 ifneq ($(shell command -v php 2>/dev/null),)
 PHP := php
-SERVE := VIEWER_RESULTS_DIR="$(RESULTS_DIR)" php -S localhost:$(PORT) -t public
+SERVE := VIEWER_RESULTS_DIR="$(RESULTS_DIR)" php -S localhost:$(PORT) -t public router.php
 else
 PHP := $(DOCKER_RUN) $(PHP_IMAGE) php
-SERVE := $(DOCKER_RUN) -it -p $(PORT):$(PORT) -e VIEWER_RESULTS_DIR="$(RESULTS_DIR)" $(PHP_IMAGE) php -S 0.0.0.0:$(PORT) -t public
+SERVE := $(DOCKER_RUN) -it -p $(PORT):$(PORT) -e VIEWER_RESULTS_DIR="$(RESULTS_DIR)" $(PHP_IMAGE) php -S 0.0.0.0:$(PORT) -t public router.php
 endif
 
 ifneq ($(shell command -v composer 2>/dev/null),)
@@ -51,7 +51,7 @@ sample-data:
 	python3 scripts/sample_data.py "$(DAILY_FILE)" "$(RESULTS_DIR)" --days $(SAMPLE_DAYS)
 
 lint:
-	@find public src templates -name '*.php' -print0 | xargs -0 -n1 $(PHP) -l
+	@find router.php public src templates -name '*.php' -print0 | xargs -0 -n1 $(PHP) -l
 
 clean:
 	rm -rf vendor public/assets

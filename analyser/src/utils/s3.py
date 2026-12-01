@@ -4,7 +4,7 @@ from datetime import date
 
 log = logging.getLogger(__name__)
 
-S3_BUCKET = "s3://msc-juri/"
+S3_BUCKET = "s3://thorny-data/"
 # Zum Testen: AWS-Profil für den Bucket; None = Profil aus der Umgebung (AWS_PROFILE / IAM-Rolle)
 S3_PROFILE: str | None = "uni"
 # Ordner im Bucket für die Ergebnisse (daily und aggregated)

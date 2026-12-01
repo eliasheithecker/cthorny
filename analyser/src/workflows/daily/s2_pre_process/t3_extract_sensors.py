@@ -1,12 +1,18 @@
 import logging
 
-from pyspark.sql.functions import input_file_name, regexp_extract
+from pyspark.sql.functions import col, date_format, input_file_name, regexp_extract, timestamp_seconds
 from pathlib import Path
 
 from utils import Context
 from models.paths import WorkingFiles
 
 log = logging.getLogger(__name__)
+
+# Spaltenreihenfolge von descriptors.csv (ohne Header), muss zu
+# s4_analyse/t4_sensor_metadata.DESCRIPTOR_COLUMNS passen
+DESCRIPTOR_COLUMNS = [
+    "creation", "hostname", "ipv4", "ipv6", "os", "provider", "region", "source_path", "ip_from_dir",
+]
 
 def extract_sensors(ctx: Context) -> None:
     
@@ -20,12 +26,25 @@ def extract_sensors(ctx: Context) -> None:
     spark_df = (
         ctx.spark.read
             .option("recursiveFileLookup", "true")
+            # descriptor.txt ist ein JSON-Dokument je Datei, ggf. über mehrere Zeilen formatiert
+            .option("multiLine", "true")
             .json(str(raw_descriptors_dir))
             .withColumn("source_path", input_file_name())
             .withColumn(
                 "ip_from_dir",
                 regexp_extract("source_path", r"([0-9]+-[0-9]+-[0-9]+-[0-9]+)", 1)
             )
+            # Start des Lebenszyklus steht nur im Ordnernamen: ip=…/<unix-start>/descriptor.txt
+            .withColumn(
+                "creation",
+                date_format(
+                    timestamp_seconds(
+                        regexp_extract("source_path", r"/([0-9]+)/descriptor\.txt$", 1).cast("long")
+                    ),
+                    "yyyy-MM-dd'T'HH:mm:ssXXX",  # Session-Zeitzone ist UTC -> ...Z
+                ),
+            )
+            .select(*(col(c) for c in DESCRIPTOR_COLUMNS))
     )
 
     df = spark_df.toPandas()
