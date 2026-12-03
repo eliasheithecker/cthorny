@@ -15,6 +15,6 @@ This part is for everyone working on the code of cthorny. Running cthorny is des
 |---|---|---|
 | `thorny/` | Go, Bash, Terraform | honeypot (`cmd/`, `internal/`) and deploy scripts (`deploy/`) |
 | `analyser/` | Python, PySpark | nightly analysis (`src/`), editorial lists (`editorial/`), install script (`deploy/`) |
-| `viewer/` | PHP | website ("Scanner Quartett") |
+| `viewer/` | PHP | website ("Scanner Quartett"), install script (`deploy/`) |
 | `docs/` | MkDocs | this documentation (`pages/`) |
 | `.github/workflows/` | YAML | [pipelines](pipelines.md) |

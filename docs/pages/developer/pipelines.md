@@ -4,7 +4,7 @@ Three GitHub Actions workflows live in `.github/workflows/`:
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| [`ci.yml`](#ci) | every push to a branch, every pull request, called by `release.yml` | lint, test and build thorny, the analyser and the docs |
+| [`ci.yml`](#ci) | every push to a branch, every pull request, called by `release.yml` | lint, test and build thorny, the analyser, the viewer and the docs |
 | [`release.yml`](release.md#what-the-action-does) | pushing a tag `v*` | runs `ci.yml`, builds all components, publishes one GitHub release |
 | [`docs-pages.yml`](#docs-pages) | push to `main` that touches `docs/`, or by hand | builds the docs and publishes them to GitHub Pages |
 
@@ -35,9 +35,14 @@ flowchart LR
 | | test | `python -m unittest discover -s src` | a test fails (no tests found is fine) |
 | | shell | `shellcheck --severity=warning` on `scripts/*.sh` and `deploy/*.sh` | warnings or errors |
 | | install script | `bash deploy/install-analyser.sh -h` | the script does not even start |
+| **viewer** | composer | `composer validate --strict`, `composer install` | `composer.lock` out of sync with `composer.json`, or dependencies not installable with PHP 8.3 |
+| | syntax | `make lint` (`php -l` on all PHP files) | syntax errors |
+| | smoke test | config check of `install-viewer.sh`, then `php -S` with an unreachable bucket: a CSS file must be served, `/` must render the error page (500) | autoloading, config loading or templates broken |
+| | shell | `shellcheck --severity=warning deploy/*.sh` | warnings or errors |
+| | install script | `bash deploy/install-viewer.sh -h` | the script does not even start |
 | **docs** | build | `make -C docs build` (`mkdocs build --strict`) | broken links, missing pages in the nav, warnings |
 
-The analyser job uses Python 3.12 and Java 21, the same versions as an installed analyser.
+The analyser job uses Python 3.12 and Java 21, the viewer job PHP 8.3: the same versions as an installation on Ubuntu 24.04. `viewer/composer.json` pins the platform to PHP 8.3 (`config.platform.php`), so `composer update` never locks packages that need a newer PHP.
 
 Tag pushes do not start `ci.yml` directly (`branches: ["**"]`); `release.yml` calls it instead, so the checks run once per tag.
 
@@ -47,6 +52,7 @@ Tag pushes do not start `ci.yml` directly (`branches: ["**"]`); `release.yml` ca
 |---|---|---|
 | thorny | `make -C thorny lint test release` | Go, golangci-lint, shellcheck, terraform |
 | analyser | `make -C analyser lint test` | Python 3.12, shellcheck (ruff is installed into `analyser/.venv`) |
+| viewer | `make -C viewer lint` | PHP (otherwise Docker), shellcheck optional |
 | docs | `make -C docs build` | Python 3 |
 
 Installation of the tools: [Local development → Tools](local.md#tools).

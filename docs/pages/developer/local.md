@@ -6,7 +6,7 @@ Every component has a Makefile with the same targets. All commands run from the 
 |---|---|---|---|---|
 | thorny | `make -C thorny run-dev` | `make -C thorny test` | `make -C thorny lint` | [thorny local test](thorny-local.md) |
 | analyser | `make -C analyser run ARGS="--date 2026-11-29"` | `make -C analyser test` | `make -C analyser lint` | [Analyser](architecture/analyser/index.md) |
-| viewer | `make -C viewer run` | – | – | [Viewer](architecture/viewer.md#running-locally) |
+| viewer | `make -C viewer run` | – | `make -C viewer lint` | [Viewer](architecture/viewer.md#running-locally) |
 | docs | `make -C docs` (http://localhost:8000) | `make -C docs build` | – | – |
 
 The same checks run in the [CI](pipelines.md#ci) on every push.
@@ -24,7 +24,7 @@ The same checks run in the [CI](pipelines.md#ci) on every push.
 | AWS CLI | v2 | analyser (S3 transfers) | `brew install awscli` |
 | zdns | – | analyser (rDNS) | `go install github.com/zmap/zdns/v2@latest` |
 | tshark, mergecap | from Wireshark | analyser (pcap) | `brew install wireshark` |
-| PHP, Composer | ≥ 8.2, 2 | viewer (otherwise via Docker) | `brew install php composer` |
+| PHP, Composer | ≥ 8.2 (servers: 8.3), 2 | viewer; without them the viewer Makefile uses Docker (`php:8.4-cli`, `composer:2`) | `brew install php composer` |
 | Docker with Compose | Compose ≥ 2.30 (`post_start`) | [thorny local test](thorny-local.md) | Docker Desktop |
 | make, git | – | everything | Xcode command line tools |
 

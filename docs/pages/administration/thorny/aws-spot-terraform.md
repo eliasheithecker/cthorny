@@ -13,7 +13,7 @@ Every sensor boots via the same [bootstrap chain](index.md#bootstrap-chain) as w
 
 !!! abstract "Summary"
     ```bash
-    cd thorny/deploy/aws-spot-one-time
+    cd ~/cthorny-terraform                         # folder from the release (thorny-terraform.tar.gz) or the repo
     cp terraform.tfvars.example terraform.tfvars   # once, then fill in
     terraform init                                 # once
     terraform plan -out=sensors.tfplan             # check what will happen
@@ -63,14 +63,29 @@ Everything required is listed under [Requirements](../requirements.md). Before t
 - [ ] the release for the desired version exists, and both `curl` checks return `200` ([Creating a release](../../developer/release.md#verify))
 - [ ] the desired regions are enabled in the account and have a default VPC ([Regions](../requirements.md#regions))
 
-### 2. Prepare the folder
+### 2. Prepare the folder {#folder}
 
-All Terraform commands run in this folder. The state is stored here as well.
+All Terraform commands run in one folder. The state is stored there as well. Get the folder either from the release or from a clone of the repo:
 
-```bash
-cd thorny/deploy/aws-spot-one-time
-terraform init
-```
+=== "From the release (recommended)"
+
+    Every release contains the folder as `thorny-terraform.tar.gz`, including `teardown-all.sh` and `replenish.sh`. Its `terraform.tfvars.example` already has `thorny_version` set to this release.
+
+    ```bash
+    V=v0.2.0
+    mkdir -p ~/cthorny-terraform && cd ~/cthorny-terraform
+    curl -fsSL https://github.com/eliasheithecker/cthorny/releases/download/$V/thorny-terraform.tar.gz | tar -xz
+    terraform init
+    ```
+
+=== "From the repo"
+
+    ```bash
+    cd thorny/deploy/aws-spot-one-time
+    terraform init
+    ```
+
+    Code and `thorny_version` can then drift apart: the code is whatever is checked out, the sensors boot the tag in `thorny_version`.
 
 `init` downloads the AWS provider in the version from `.terraform.lock.hcl` into `.terraform/`. This is only needed once, and again after a change to `versions.tf`.
 
@@ -191,11 +206,14 @@ Further checks, e.g. from outside on port 22, are listed under [Verify](index.md
 
 ## Ongoing operation
 
-### Regularly: replenish interrupted sensors
+### Regularly: replenish interrupted sensors {#replenish}
 
 When AWS reclaims a spot instance, `spot-watch.sh` uploads the data and writes `termination.txt`. Then the instance is terminated. The one-time spot request is thereby closed, and AWS does **not** launch a replacement. Only the next `apply` creates one.
 
-Therefore, regularly, e.g. daily:
+!!! tip "Automatically, twice a day"
+    `replenish.sh` does the following steps from a systemd timer and applies only plans that create sensors, see [Automatic replenishment](replenish.md).
+
+By hand, regularly, e.g. daily:
 
 ```bash
 terraform plan -out=sensors.tfplan
@@ -219,7 +237,7 @@ The replacement has the same name and the same AZ, but a new lifecycle and usual
 !!! info "Why sensors get interrupted"
     Interruptions almost always happen because AWS reclaims **capacity**, not because of the price. With `spot_max_price = null` the upper limit is the on-demand price, which the spot price practically never reaches. Whether a replacement can start depends on whether spot capacity is currently available in the AZ. Otherwise the `apply` aborts with `InsufficientInstanceCapacity`, and you try again later.
 
-### Read the plan before applying it
+### Read the plan before applying it {#read-the-plan}
 
 | The plan says | Meaning | Action |
 |---|---|---|
@@ -283,11 +301,12 @@ Within a region, Terraform always removes the sensors with the **highest** numbe
 A new version **replaces all instances**: spot instances with `InstanceInterruptionBehavior=terminate` cannot be stopped and therefore cannot be restarted with new user data either.
 
 1. [Create a release](../../developer/release.md) and verify it.
-2. `./teardown-all.sh ~/.ssh/cthorny`
-3. Change `thorny_version` in `terraform.tfvars`.
-4. `terraform plan -out=sensors.tfplan`: every sensor `must be replaced`, i.e. `N to add, N to destroy`.
-5. `terraform apply sensors.tfplan`
-6. [Check](#check-sensors) as for the first deployment. The new `descriptor.txt` contains the new version.
+2. If the folder comes from the release: extract the new `thorny-terraform.tar.gz` over it. Only code and templates are replaced; `terraform.tfvars`, the state and `.terraform/` stay. Run `terraform init` if `versions.tf` changed.
+3. `./teardown-all.sh ~/.ssh/cthorny`
+4. Change `thorny_version` in `terraform.tfvars`.
+5. `terraform plan -out=sensors.tfplan`: every sensor `must be replaced`, i.e. `N to add, N to destroy`.
+6. `terraform apply sensors.tfplan`
+7. [Check](#check-sensors) as for the first deployment. The new `descriptor.txt` contains the new version.
 
 The same procedure applies when S3 values or the webhook password change, e.g. when rotating the keys.
 
@@ -347,7 +366,7 @@ The secrets end up in the user data inside double quotes of a Bash script. That 
 
 The state is stored locally in `terraform.tfstate` in this folder. It contains the IDs of all resources and the user data including the secrets.
 
-- **Work from one machine only.** A local state is not locked. Two operators each with their own state would create duplicate sensors or delete each other's resources.
+- **Work from one machine only.** With [automatic replenishment](replenish.md#where), that is the server running the timer. A local state is not locked. Two operators each with their own state would create duplicate sensors or delete each other's resources.
 - **Back it up**, but encrypted, because it contains secrets. If you lose it, you can no longer manage the instances with Terraform. Cleaning up is then only possible by hand via the tag `Project=cthorny`.
 - **Never commit it.** `.gitignore` excludes `*.tfstate*` and `*.tfplan`. Saved plans also contain secrets.
 
@@ -371,4 +390,5 @@ The deployment is built to work with the restricted permissions described under 
 | `userData.sh.tpl` | user data template (cloud-init → `startup.sh`) |
 | `terraform.tfvars.example` | template for `terraform.tfvars` |
 | `teardown-all.sh` | teardown on all or individual sensors via SSH |
+| `replenish.sh` | plan + apply of new sensors only, systemd timer, see [Automatic replenishment](replenish.md) |
 | `.terraform.lock.hcl` | pinned provider version, belongs in the repo |

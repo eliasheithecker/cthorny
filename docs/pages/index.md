@@ -64,11 +64,13 @@ How the parts fit together is described under [Architecture](developer/architect
 
 | I want to … | Command | More |
 |---|---|---|
+| deploy everything from scratch | step by step: S3, one server, AWS | [Minimal setup deployment](administration/minimal-setup.md) |
 | launch sensors on AWS | `terraform apply` in `thorny/deploy/aws-spot-one-time` | [Terraform](administration/thorny/aws-spot-terraform.md) |
 | run the analyser every night on a server | `sudo bash install-analyser.sh --config config.yaml --dir /opt/cthorny-analyser` | [Install → Analyser](administration/analyser.md) |
 | analyse one day locally | `make -C analyser run ARGS="--date 2026-11-29"` | [Local development](developer/local.md) |
-| work on the code | `make -C thorny lint test`, `make -C analyser lint test` | [Developer](developer/index.md) |
-| look at the results | `make -C viewer run` | [Viewer](developer/architecture/viewer.md#running-locally) |
+| publish the results on a server | `sudo bash install-viewer.sh --config config.yaml --dir /opt/cthorny-viewer` | [Install → Viewer](administration/viewer.md) |
+| look at the results locally | `make -C viewer run` | [Viewer](developer/architecture/viewer.md#running-locally) |
+| work on the code | `make -C thorny lint test`, `make -C analyser lint test`, `make -C viewer lint` | [Developer](developer/index.md) |
 
 ## Acknowledgements
 

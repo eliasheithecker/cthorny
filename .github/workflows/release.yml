@@ -5,7 +5,7 @@
 # Asset names carry no version: the tag is already part of the download URL
 #   https://github.com/eliasheithecker/cthorny/releases/download/<tag>/<asset>
 # Each component has its own build job and its own install script; publish collects them all.
-# A new component (e.g. the viewer) is a further build-* job plus an entry in publish.needs.
+# A new component is a further build-* job plus an entry in publish.needs.
 name: release
 
 on:
@@ -41,6 +41,19 @@ jobs:
       - name: Build
         run: make release
 
+      # Terraform deployment as a standalone folder (no repo clone needed on the operator machine):
+      # tracked files of deploy/aws-spot-one-time, with this tag as thorny_version in the tfvars template
+      - name: Package Terraform
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p stage-tf
+          git archive --format=tar HEAD:thorny/deploy/aws-spot-one-time | tar -x -C stage-tf
+          sed -i "s/^thorny_version = .*/thorny_version = \"$TAG\"/" stage-tf/terraform.tfvars.example
+          grep -q "^thorny_version = \"$TAG\"" stage-tf/terraform.tfvars.example
+          test -x stage-tf/replenish.sh && test -x stage-tf/teardown-all.sh
+          tar -czf dist/thorny-terraform.tar.gz -C stage-tf .
+
       - uses: actions/upload-artifact@v4
         with:
           name: thorny
@@ -48,6 +61,7 @@ jobs:
             thorny/dist/thorny-linux-amd64
             thorny/dist/thorny-linux-arm64
             thorny/dist/aws-config.yaml
+            thorny/dist/thorny-terraform.tar.gz
           if-no-files-found: error
 
   # analyser: source tarball, install script, config template and zdns
@@ -94,8 +108,44 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # viewer: ready-to-run tarball (vendor/ and logos included), install script and config template
+  build-viewer:
+    needs: ci
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # PHP of Ubuntu 24.04, the target of install-viewer.sh
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer:v2
+
+      - name: Package
+        run: |
+          mkdir -p stage dist
+          # tracked files only (config.yaml, .cache and vendor/ are not in Git)
+          git archive --format=tar HEAD viewer | tar -x -C stage
+          # dependencies without dev packages, logos from assets/ (make assets)
+          composer install --working-dir=stage/viewer --no-dev --no-interaction --no-progress --optimize-autoloader
+          make -C viewer assets
+          cp -r viewer/public/assets stage/viewer/public/assets
+          tar -czf dist/viewer.tar.gz -C stage/viewer .
+          # install script with this tag as its default version
+          sed "s/__VERSION__/$TAG/" viewer/deploy/install-viewer.sh > dist/install-viewer.sh
+          grep -q "^DEFAULT_VERSION=\"$TAG\"" dist/install-viewer.sh
+          cp viewer/config.example.yaml dist/viewer-config.example.yaml
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viewer
+          path: dist/*
+          if-no-files-found: error
+
   publish:
-    needs: [build-thorny, build-analyser]
+    needs: [build-thorny, build-analyser, build-viewer]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the release and upload assets
@@ -120,7 +170,9 @@ jobs:
           | Component | Assets | Install |
           |---|---|---|
           | thorny | \`thorny-linux-amd64\`, \`thorny-linux-arm64\`, \`aws-config.yaml\` | sensors load them at boot: set \`thorny_version = "$TAG"\` (Terraform) or \`THORNY_VERSION=$TAG\` |
+          | thorny (Terraform) | \`thorny-terraform.tar.gz\` | \`mkdir cthorny-terraform && curl -fsSL $base/thorny-terraform.tar.gz \| tar -xz -C cthorny-terraform\`, then fill in \`terraform.tfvars\` |
           | analyser | \`analyser.tar.gz\`, \`zdns-linux-amd64\`, \`zdns-linux-arm64\` | \`curl -fLO $base/analyser-config.example.yaml\` and \`curl -fLO $base/install-analyser.sh\`, then \`sudo bash install-analyser.sh --config config.yaml --dir /opt/cthorny-analyser\` |
+          | viewer | \`viewer.tar.gz\` | \`curl -fLO $base/viewer-config.example.yaml\` and \`curl -fLO $base/install-viewer.sh\`, then \`sudo bash install-viewer.sh --config config.yaml --dir /opt/cthorny-viewer\` |
 
           Documentation: https://eliasheithecker.github.io/cthorny/administration/
           EOF

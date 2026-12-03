@@ -39,12 +39,14 @@ nav:
   # for everyone running cthorny
   - Administration:
       - administration/index.md
+      - Minimal setup deployment: administration/minimal-setup.md
       - Requirements: administration/requirements.md
       - Install:
           - thorny:
               - administration/thorny/index.md
               - AWS Spot (CLI): administration/thorny/aws-spot-cli.md
               - AWS Spot one-time (Terraform): administration/thorny/aws-spot-terraform.md
+              - Automatic replenishment: administration/thorny/replenish.md
           - Analyser: administration/analyser.md
           - Viewer: administration/viewer.md
   - Reference:

@@ -11,7 +11,7 @@ This page collects everything that must be in place before an installation. The 
 | [Operator workstation](#workstation) | all methods for thorny |
 | [SSH key](#ssh-key) | all sensors in the cloud |
 | [Analyser server](#analyser) | analyser |
-| [Viewer](#viewer) | viewer |
+| [Viewer server](#viewer) | viewer |
 
 ## AWS account and permissions {#aws}
 
@@ -153,8 +153,7 @@ aws --profile cthorny-s3 s3 rm s3://<bucket>/test.txt
 | Terraform | ≥ 1.6 | Terraform method. Installation: `brew tap hashicorp/tap && brew install hashicorp/tap/terraform` |
 | ssh, ssh-keygen | – | key pair, access to sensors (port 28763) |
 | jq | – | `teardown-all.sh` |
-| git | – | cloning the repo (Terraform files, `teardown-all.sh`) |
-| curl | – | checking a release, downloading install scripts |
+| curl, tar | – | Terraform folder from the release (`thorny-terraform.tar.gz`), checking a release, downloading install scripts |
 
 ### SSH key {#ssh-key}
 
@@ -212,13 +211,13 @@ ssh-keygen -l -f ~/.ssh/cthorny.pub   # type and bit length, e.g. "256 SHA256:�
 
 All dependencies (Python 3.12, Java 21, tshark/mergecap, AWS CLI v2, zdns, Python packages) are installed by `install-analyser.sh`, see [Install → Analyser](analyser.md).
 
-## Viewer {#viewer}
+## Viewer server {#viewer}
 
-| Dependency | Version |
+| Requirement | Value |
 |---|---|
-| PHP | ≥ 8.2, with `ext-json` |
-| Composer | 2 |
-| make | – |
-| Python 3 | only for `make sample-data` |
+| Operating system | Ubuntu 24.04, without Docker (can be the analyser server) |
+| Access | root (sudo) |
+| Network | inbound: the HTTP port (default 80); outbound: S3 endpoint of the `aggregated` store, GitHub during installation |
+| S3 | read-only keys for the `aggregated` store |
 
-Without a local PHP or Composer, the Makefile uses Docker with the images `php:8.4-cli` and `composer:2` instead.
+nginx, PHP 8.3 with FPM and all PHP packages are installed by `install-viewer.sh`, see [Install → Viewer](viewer.md). The viewer is served over plain HTTP; HTTPS needs a reverse proxy in front of it.

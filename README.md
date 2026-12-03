@@ -34,7 +34,7 @@ make -C viewer run                                        # view results on http
 cd thorny/deploy/aws-spot-one-time && terraform apply     # launch sensors on AWS
 ```
 
-Releases (`vX.Y.Z`) contain all components and one install script per component, e.g. `install-analyser.sh` for a nightly analyser on Ubuntu 24.04.
+Releases (`vX.Y.Z`) contain all components and one install script per component: `install-analyser.sh` for a nightly analyser and `install-viewer.sh` for the website, both on Ubuntu 24.04.
 
 ## Documentation
 

@@ -56,8 +56,10 @@ run: vendor/autoload.php assets config.yaml
 clear-cache:
 	rm -rf "$(CACHE_DIR)"
 
+# PHP-Syntax; shellcheck für das Installskript nur, wenn installiert (CI: .github/workflows/ci.yml)
 lint:
 	@find router.php public src templates -name '*.php' -print0 | xargs -0 -n1 $(PHP) -l
+	@if command -v shellcheck >/dev/null; then shellcheck --severity=warning deploy/*.sh; fi
 
 clean:
 	rm -rf vendor public/assets

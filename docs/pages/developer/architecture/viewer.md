@@ -83,3 +83,5 @@ make lint                      # PHP syntax check
 ```
 
 If PHP or Composer is not installed, the Makefile automatically uses the Docker images `php:8.4-cli` and `composer:2`.
+
+On a server, the viewer is installed from a release with `install-viewer.sh`, see [Install → Viewer](../../administration/viewer.md).

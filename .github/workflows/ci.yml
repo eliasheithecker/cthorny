@@ -1,7 +1,8 @@
-# Build, lint and test of thorny, analyser and the docs on every push and pull request.
+# Build, lint and test of thorny, analyser, viewer and the docs on every push and pull request.
 # release.yml calls this workflow (workflow_call) before it builds a release, so a release
 # is only published from a state that passes the same checks.
-# Run the same checks locally: make -C thorny lint test release, make -C analyser lint test, make -C docs build
+# Run the same checks locally: make -C thorny lint test release, make -C analyser lint test, make -C viewer lint,
+# make -C docs build
 name: ci
 
 on:
@@ -101,6 +102,51 @@ jobs:
 
       - name: Install script smoke test
         run: bash deploy/install-analyser.sh -h
+
+  viewer:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: viewer
+    steps:
+      - uses: actions/checkout@v4
+
+      # PHP of Ubuntu 24.04, the target of install-viewer.sh
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer:v2
+
+      - name: composer validate
+        run: composer validate --strict   # composer.lock in sync with composer.json
+
+      - name: Install
+        run: composer install --no-interaction --no-progress
+
+      - name: PHP syntax
+        run: make lint
+
+      - name: Smoke test
+        # unreachable bucket: / must render the error page (500); a static file must be served
+        run: |
+          printf 's3:\n  endpoint: http://127.0.0.1:9\n  region: us-east-1\n  path_style: true\n  bucket: smoke\n  access_key_id: smoke\n  secret_access_key: smoke\ncache:\n  dir: %s\n' \
+            "$RUNNER_TEMP/viewer-cache" > "$RUNNER_TEMP/viewer-config.yaml"
+          # the config check of install-viewer.sh must accept it and print cache.dir
+          eval "$(sed -n "/^CHECK_CONFIG_PHP='/,/^'\$/p" deploy/install-viewer.sh)"
+          test "$(php -r "$CHECK_CONFIG_PHP" "$PWD" "$RUNNER_TEMP/viewer-config.yaml")" = "$RUNNER_TEMP/viewer-cache"
+          VIEWER_CONFIG="$RUNNER_TEMP/viewer-config.yaml" php -S 127.0.0.1:8000 -t public router.php > "$RUNNER_TEMP/php.log" 2>&1 &
+          sleep 2
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/css/base.css)" = 200
+          code=$(curl -s -o page.html -w '%{http_code}' http://127.0.0.1:8000/)
+          cat "$RUNNER_TEMP/php.log"
+          test "$code" = 500
+          grep -q cthorny-error-text page.html
+
+      - name: shellcheck
+        run: shellcheck --severity=warning deploy/*.sh
+
+      - name: Install script smoke test
+        run: bash deploy/install-viewer.sh -h
 
   docs:
     runs-on: ubuntu-latest
