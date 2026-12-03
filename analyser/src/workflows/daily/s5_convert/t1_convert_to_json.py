@@ -101,11 +101,13 @@ def load_actor_rows(ctx: Context) -> list[dict[str, Any]]:
 
 def parse_sensor(row: dict[str, str]) -> DailySensor:
     return DailySensor(
-        hostname=row["hostname"],
         ipv4=row["ipv4"],
-        ipv6=row["ipv6"],
-        creation=dt.datetime.fromisoformat(row["creation"]),
+        hostname=row["hostname"],
         region=row["region"],
+        last_start=dt.datetime.fromisoformat(row["last_start"]),
+        last_end=dt.datetime.fromisoformat(row["last_end"]) if row["last_end"] else None,
+        running=row["running"] == "true",
+        lifecycles_completed=int(row["lifecycles_completed"]),
         connections_total=int(row["connections_total"]),
         connections_full=int(row["connections_full"]),
         connections_half_open=int(row["connections_half_open"]),

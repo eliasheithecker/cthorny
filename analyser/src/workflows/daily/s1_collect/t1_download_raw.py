@@ -12,6 +12,7 @@ REGION_FILTER = "*"
 
 DESCRIPTOR_LINK_FILE = "descriptor-link.txt"
 DESCRIPTOR_FILE = "descriptor.txt"
+TERMINATION_FILE = "termination.txt"  # fehlt, solange der Lebenszyklus läuft
 
 
 def download_raw(ctx: Context) -> None:
@@ -20,9 +21,10 @@ def download_raw(ctx: Context) -> None:
     Layout siehe docs/pages/reference/data-formats.md:
     1. Alle Dateien der Tagespartition (year=/month=/day=/hour=*/): packets-*.pcap.gz,
        thorny-*.jsonl.gz und descriptor-link.txt. Das lokale Layout spiegelt den Bucket.
-    2. Genau die descriptor.txt der Lebenszyklen, auf die die descriptor-link.txt des
-       Tages verweisen, nach raw/descriptors/provider=…/region=…/ip=…/<start>/descriptor.txt.
-    ssh/, tls/ und termination.txt werden nicht geladen.
+    2. Genau die descriptor.txt und termination.txt der Lebenszyklen, auf die die
+       descriptor-link.txt des Tages verweisen, nach raw/descriptors/provider=…/region=…/ip=…/<start>/.
+       termination.txt fehlt, solange der Lebenszyklus läuft.
+    ssh/ und tls/ werden nicht geladen.
     sync überspringt bereits vorhandene, unveränderte Dateien, ein bestehendes raw/ wird also weiterverwendet.
     """
     raw_dir = ctx.workingPathOf(WorkingFiles.RAW_DIR)
@@ -45,24 +47,29 @@ def download_raw(ctx: Context) -> None:
 
     # 2. Verlinkte Deskriptoren
     descriptors_dir = ctx.workingPathOf(WorkingFiles.RAW_DESCRIPTORS_DIR)
-    descriptor_keys = _linked_descriptor_keys(raw_dir, d)
-    if descriptor_keys:
-        log.info("Lade %d verlinkte Deskriptoren nach %s", len(descriptor_keys), descriptors_dir)
+    lifecycles = _linked_lifecycles(raw_dir, d)
+    descriptor_keys = {f"{lc}/{DESCRIPTOR_FILE}" for lc in lifecycles}
+    if lifecycles:
+        log.info("Lade Deskriptoren und Terminierungen von %d verlinkten Lebenszyklen nach %s",
+                 len(lifecycles), descriptors_dir)
         descriptors_dir.mkdir(parents=True, exist_ok=True)
         run_aws_s3(
             "sync", S3_BUCKET, str(descriptors_dir),
             "--exclude", "*",
-            *(arg for key in sorted(descriptor_keys) for arg in ("--include", key)),
+            *(arg for lc in sorted(lifecycles)
+              for name in (DESCRIPTOR_FILE, TERMINATION_FILE)
+              for arg in ("--include", f"{lc}/{name}")),
         )
     else:
         log.warning("Keine %s für %s gefunden, lade keine Deskriptoren", DESCRIPTOR_LINK_FILE, d.isoformat())
 
     day_part = f"{date_partition(d)}/"
     descriptors = sum(1 for key in descriptor_keys if (descriptors_dir / key).is_file())
+    terminations = sum(1 for lc in lifecycles if (descriptors_dir / lc / TERMINATION_FILE).is_file())
     handler_logs = sum(1 for p in raw_dir.rglob("thorny-*.jsonl.gz") if day_part in p.as_posix() and p.is_file())
     pcaps = sum(1 for p in raw_dir.rglob("*.pcap.gz") if day_part in p.as_posix() and p.is_file())
-    log.info("Rohdaten in %s: %d Deskriptoren, %d Handler-Logs, %d PCAPs des Tages",
-             raw_dir, descriptors, handler_logs, pcaps)
+    log.info("Rohdaten in %s: %d Deskriptoren (%d terminiert), %d Handler-Logs, %d PCAPs des Tages",
+             raw_dir, descriptors, terminations, handler_logs, pcaps)
 
     if descriptors < len(descriptor_keys):
         missing = sorted(k for k in descriptor_keys if not (descriptors_dir / k).is_file())
@@ -73,11 +80,11 @@ def download_raw(ctx: Context) -> None:
         raise SystemExit(f"Keine PCAPs für {d.isoformat()} in {raw_dir}")
 
 
-def _linked_descriptor_keys(raw_dir: Path, d: date) -> set[str]:
-    """Bucket-Keys der descriptor.txt, auf die die descriptor-link.txt des Tages verweisen.
+def _linked_lifecycles(raw_dir: Path, d: date) -> set[str]:
+    """Bucket-Ordner der Lebenszyklen, auf die die descriptor-link.txt des Tages verweisen.
 
     Aus raw/provider=p/region=r/ip=i/year=…/hour=HH/descriptor-link.txt mit Zeile <start>
-    wird provider=p/region=r/ip=i/<start>/descriptor.txt. Eine Datei kann mehrere Zeilen haben.
+    wird provider=p/region=r/ip=i/<start>. Eine Datei kann mehrere Zeilen haben.
     """
     day_part = f"{date_partition(d)}/"
     keys: set[str] = set()
@@ -88,5 +95,5 @@ def _linked_descriptor_keys(raw_dir: Path, d: date) -> set[str]:
         for line in link.read_text().splitlines():
             start = line.strip()
             if start:
-                keys.add(f"{prefix}/{start}/{DESCRIPTOR_FILE}")
+                keys.add(f"{prefix}/{start}")
     return keys

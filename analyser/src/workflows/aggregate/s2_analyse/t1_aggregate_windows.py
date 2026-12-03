@@ -18,6 +18,7 @@ from models import (
     WINDOW_DAYS,
     Coverage,
     DailyTraffic,
+    SCHEMA_VERSION,
     Protocol,
     ProtocolResult,
     TransportLevel,
@@ -33,7 +34,9 @@ log = logging.getLogger(__name__)
 
 CONNECTION_SUMS = ("connections_total", "connections_full", "connections_half_open")
 TRAFFIC_MAXES = tuple(f.name for f in fields(DailyTraffic) if f.name.startswith("max_"))
-SENSOR_LATEST = ("hostname", "ipv6", "region")
+SENSOR_SUMS = ("lifecycles_completed", *CONNECTION_SUMS)
+# jüngster Stand: Tage werden aufsteigend gemischt, das all-Fenster des Vortags zuerst
+SENSOR_LATEST = ("hostname", "region", "last_start", "last_end", "running")
 ACTOR_LATEST = ("editorial_suffix", "editorial_type")
 INSTANCE_LATEST = ("hostname", "dns_status", "fcrdns_valid", "isc_id")
 
@@ -48,7 +51,7 @@ class WindowAccumulator:
         self.end = end
         self.days_included = 0
         self.days_missing: list[dt.date] = []
-        self.sensors: dict[tuple[str, str], Entry] = {}  # (ipv4, creation)
+        self.sensors: dict[str, Entry] = {}  # ipv4
         self.actors: dict[tuple[str, str], Entry] = {}  # (id_source, id)
 
     def add_day(self, sensors: list[Entry], actors: list[Entry]) -> None:
@@ -66,12 +69,12 @@ class WindowAccumulator:
             self._merge_actor(actor)
 
     def _merge_sensor(self, s: Entry) -> None:
-        key = (s["ipv4"], s["creation"])
+        key = s["ipv4"]
         acc = self.sensors.get(key)
         if acc is None:
             self.sensors[key] = dict(s)
             return
-        for k in CONNECTION_SUMS:
+        for k in SENSOR_SUMS:
             acc[k] += s[k]
         # Tage werden aufsteigend verarbeitet, der zuletzt gemischte Wert ist der jüngste
         for k in SENSOR_LATEST:
@@ -147,12 +150,13 @@ class WindowAccumulator:
 
 def _to_sensor(s: Entry) -> WindowSensor:
     return WindowSensor(
-        hostname=s["hostname"],
         ipv4=s["ipv4"],
-        ipv6=s["ipv6"],
-        creation=dt.datetime.fromisoformat(s["creation"]),
+        hostname=s["hostname"],
         region=s["region"],
-        **{k: s[k] for k in CONNECTION_SUMS},
+        last_start=dt.datetime.fromisoformat(s["last_start"]),
+        last_end=dt.datetime.fromisoformat(s["last_end"]) if s["last_end"] else None,
+        running=s["running"],
+        **{k: s[k] for k in SENSOR_SUMS},
     )
 
 
@@ -256,8 +260,12 @@ def aggregate_windows(as_of: dt.date, daily_files: dict[dt.date, Path], previous
         targets = [acc for acc in fixed.values() if acc.start <= day]
         if day >= all_from:
             targets.append(all_acc)
-        if day in daily_files:
-            daily = read_json(daily_files[day])
+        daily = read_json(daily_files[day]) if day in daily_files else None
+        if daily is not None and daily.get("schema_version") != SCHEMA_VERSION:
+            log.warning("%s hat schema_version %s statt %s, Tag gilt als fehlend",
+                        daily_files[day], daily.get("schema_version"), SCHEMA_VERSION)
+            daily = None
+        if daily is not None:
             if daily["date"] != day.isoformat():
                 raise ValueError(f"{daily_files[day]} enthält den Tag {daily['date']}, erwartet {day}")
             sensors, actors = daily_to_window_form(day, daily)

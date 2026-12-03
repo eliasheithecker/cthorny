@@ -13,13 +13,18 @@ from .levels import Protocol
 
 @dataclass
 class DailySensor:
-    """Ein Sensor (Descriptor) mit den Verbindungen, die an ihm ankamen; Zählweise wie DailyTraffic."""
+    """
+    Ein Sensor (eine öffentliche IP, über alle Lebenszyklen des Tages) mit den Verbindungen,
+    die an ihm ankamen; Zählweise wie DailyTraffic. Lebenszyklen siehe descriptor.txt/termination.txt.
+    """
 
-    hostname: str
-    ipv4: str  # öffentliche IP; kann bei Spot-Instanzen mehrere Descriptoren haben
-    ipv6: str
-    creation: dt.datetime  # Startzeit; gilt bis zum nächsten Descriptor derselben IP
-    region: str
+    ipv4: str  # öffentliche IP, Schlüssel
+    hostname: str  # aus dem jüngsten Lebenszyklus
+    region: str  # aus dem jüngsten Lebenszyklus
+    last_start: dt.datetime  # Start des jüngsten Lebenszyklus
+    last_end: dt.datetime | None  # listen_end des jüngsten Lebenszyklus; None, solange er läuft
+    running: bool  # jüngster Lebenszyklus lief am Ende des Tages noch
+    lifecycles_completed: int  # Lebenszyklen mit listen_end an diesem Tag
     connections_total: int  # alle Verbindungsversuche
     connections_full: int  # davon mit abgeschlossenem Handshake
     connections_half_open: int  # davon ohne ACK innerhalb des Timeouts
@@ -80,5 +85,5 @@ class DailyResult:
     schema_version: int  # Version dieser Datenstruktur
     date: dt.date  # Tag der Daten
     generated_at: dt.datetime  # Zeitpunkt der Erzeugung dieser Datei (UTC)
-    sensors: list[DailySensor]  # alle Sensoren, auch ohne Verbindungen
+    sensors: list[DailySensor]  # alle Sensor-IPs mit verlinktem Lebenszyklus, auch ohne Verbindungen
     actors: list[DailyActor]  # Scanner-Gruppen; "unknown" nur mit analyse_unkown

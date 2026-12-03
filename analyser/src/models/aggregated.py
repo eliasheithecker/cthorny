@@ -31,13 +31,15 @@ class Coverage:
 
 @dataclass
 class WindowSensor:
-    """Ein Sensor (Descriptor) im Zeitfenster; Schlüssel ist ipv4 + creation."""
+    """Ein Sensor (eine öffentliche IP) im Zeitfenster; Schlüssel ist ipv4."""
 
-    hostname: str
     ipv4: str
-    ipv6: str
-    creation: dt.datetime
-    region: str
+    hostname: str  # jüngster Stand
+    region: str  # jüngster Stand
+    last_start: dt.datetime  # jüngster Stand
+    last_end: dt.datetime | None  # jüngster Stand; None, solange der Sensor läuft
+    running: bool  # jüngster Stand
+    lifecycles_completed: int  # Summe der Tageswerte
     connections_total: int  # Summe der Tageswerte
     connections_full: int  # Summe der Tageswerte
     connections_half_open: int  # Summe der Tageswerte
