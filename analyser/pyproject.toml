@@ -7,6 +7,7 @@ dependencies = [
     "pyspark>=4.0",
     "pandas<3",
     "pyyaml>=6",
+    "tldextract>=5",
 ]
 # "pandas<3" pyspark pyarrow ipykernel fürs Notebook funktioniert
 
@@ -39,4 +40,3 @@ py-modules = ["main"]
 
 [tool.setuptools.package-data]
 "utils" = ["multiple.ini"]
-"workflows.daily.s3_identify" = ["scanners.csv"]

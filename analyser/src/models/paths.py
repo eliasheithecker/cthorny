@@ -25,6 +25,7 @@ class WorkingFiles(StrEnum):
     ALL_SCANNER_PTR_RECORDS_RAW = "interim/rDNS/all_scanners_ptr_records_raw.jsonl"
     ALL_SCANNER_PTR_RECORDS_FLAT = "interim/rDNS/all_scanners_ptr_records_flat.jsonl"
     ZDNS_PTR_LOG = "interim/rDNS/zdns_ptr.log"
+    EDITORIAL_DIR = "interim/editorial"  # heruntergeladene redaktionelle Listen (editorial.source: url)
     ISC_RESEARCH_SCANNER = "interim/isc/isc_research_scanners.tsv"
     ALL_SCANNER_JOINED = "interim/scanners/all_scanners_joined.tsv"
     ZDNS_FCRDNS_INPUT = "interim/rDNS/ZDNS_FCrDNS_input_all.csv"
@@ -36,6 +37,8 @@ class WorkingFiles(StrEnum):
     SCANNER_IPS = "interim/scanners/scanner_ips.tsv"
     SCANNER_GROUPS_TRAFFIC = "interim/scanners/scanner_groups_traffic.tsv"
     DAILY_RESULT_JSON = "results/daily_result.json"
+    QC_ISC_NOT_EDITORIAL = "results/quality_control/isc_not_editorial.tsv"
+    QC_HOSTNAME_FILTER_CANDIDATES = "results/quality_control/hostname_filter_candidates.tsv"
     # aggregate-Workflow
     AGGREGATE_S3_DAILY_DIR = "aggregate/s3_daily"  # Spiegel des daily-Speichers (Tagesdateien der Fenster)
     AGGREGATE_S3_AGGREGATED_DIR = "aggregate/s3_aggregated"  # Spiegel des aggregated-Speichers (all.json des Vortags)

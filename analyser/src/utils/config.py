@@ -20,6 +20,7 @@ ENV_VAR = "ANALYSER_CONFIG"
 DEFAULT_FILE = Path(__file__).resolve().parents[2] / "config.yaml"
 
 StoreName = Literal["raw", "daily", "aggregated"]
+EDITORIAL_SOURCES = ("local", "url")
 
 
 class ConfigError(ValueError):
@@ -107,6 +108,22 @@ class IdentifyConfig:
 
 
 @dataclass(frozen=True)
+class EditorialConfig:
+    # Redaktionelle Listen (scanners.csv, hostname_keyword.csv, hostname_exclude_list.csv):
+    # "local" = aus local_dir lesen, "url" = je Lauf von url/<datei> herunterladen
+    source: str = "local"
+    local_dir: str = ""  # "" = analyser/editorial; sonst absolut oder relativ zum aktuellen Verzeichnis
+    url: str = ""  # Basis-URL ohne Dateiname, nur für source "url"
+    timeout_seconds: int = 60
+
+    def validate(self) -> None:
+        if self.source not in EDITORIAL_SOURCES:
+            raise ConfigError(f"editorial.source: erwartet {' oder '.join(EDITORIAL_SOURCES)}, gefunden {self.source!r}")
+        if self.source == "url" and not self.url.startswith(("http://", "https://")):
+            raise ConfigError(f"editorial.url: bei source 'url' eine http(s)-URL erwartet, gefunden {self.url!r}")
+
+
+@dataclass(frozen=True)
 class AnalyseConfig:
     analyse_unknown: bool = False  # True = Scanner ohne editorial_id/isc_id als Gruppe "unknown" auswerten
 
@@ -128,6 +145,7 @@ class Config:
     download: DownloadConfig = field(default_factory=DownloadConfig)
     pre_process: PreProcessConfig = field(default_factory=PreProcessConfig)
     identify: IdentifyConfig = field(default_factory=IdentifyConfig)
+    editorial: EditorialConfig = field(default_factory=EditorialConfig)
     analyse: AnalyseConfig = field(default_factory=AnalyseConfig)
     cleanup: CleanupConfig = field(default_factory=CleanupConfig)
     spark: SparkConfig = field(default_factory=SparkConfig)
@@ -158,6 +176,7 @@ def load_config(path: Path, need: Iterable[StoreName] = ()) -> Config:
         raise ConfigError(f"kein gültiges YAML: {e}") from e
 
     config = _build(Config, data, "")
+    config.editorial.validate()
     for name in need:
         config.store(name)  # wirft, wenn er fehlt
     for f in fields(S3Config):

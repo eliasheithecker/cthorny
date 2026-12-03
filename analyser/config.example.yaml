@@ -71,6 +71,17 @@ identify:
     user_agent: thorny-analyser
     timeout_seconds: 60
 
+editorial:
+  # Redaktionelle Listen: scanners.csv, hostname_keyword.csv, hostname_exclude_list.csv
+  # local = aus local_dir lesen, url = bei jedem Lauf von <url>/<datei> herunterladen (Kopie unter interim/editorial/)
+  source: local
+  # "" = analyser/editorial; sonst absoluter oder zum aktuellen Verzeichnis relativer Pfad
+  local_dir: ""
+  # Basis-URL ohne Dateiname, nur für source: url,
+  # z. B. https://raw.githubusercontent.com/<owner>/<repo>/main/analyser/editorial
+  url: ""
+  timeout_seconds: 60
+
 analyse:
   # true = Scanner ohne editorial_id/isc_id als Gruppe "unknown" mit auswerten, false = verwerfen
   analyse_unknown: false

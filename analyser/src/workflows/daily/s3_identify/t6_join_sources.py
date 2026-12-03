@@ -1,16 +1,20 @@
-from importlib.resources import files
 import logging
 from pathlib import Path
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from pyspark.sql.window import Window
 
-from utils import Context, filter_hostnames
+from utils import (
+    SCANNERS_FILE,
+    Context,
+    editorial_file,
+    filter_hostnames,
+    load_hostname_exclude_list,
+    load_hostname_keywords,
+)
 from models.paths import WorkingFiles
 
 log = logging.getLogger(__name__)
-
-EDITORIAL_SCANNERS_FILE = files(__package__) / "scanners.csv"
 
 def join_sources(ctx: Context) -> None:
     output_file = ctx.workingPathOf(WorkingFiles.ALL_SCANNER_JOINED)
@@ -79,7 +83,11 @@ def join_sources(ctx: Context) -> None:
     result_sdf = result_sdf.withColumnRenamed("status", "dns_status")
 
     # 8) Flag rows whose hostname passes the keyword/exclude filter
-    result_sdf = filter_hostnames(result_sdf)
+    result_sdf = filter_hostnames(
+        result_sdf,
+        keywords=load_hostname_keywords(ctx),
+        exclude_list=load_hostname_exclude_list(ctx),
+    )
 
     # 9) Sort: editorial match -> ISC match -> hostname (filter passed)
     #    -> hostname (filter not passed) -> IP only
@@ -118,10 +126,11 @@ def load_rDns(ctx: Context) -> DataFrame:
     )
 
 def load_editorial_scanners(ctx: Context) -> DataFrame:
-    log.debug("Loading scanners.csv from %s", EDITORIAL_SCANNERS_FILE)
+    scanners_file = editorial_file(ctx, SCANNERS_FILE)
+    log.debug("Loading scanners.csv from %s", scanners_file)
     # Ohne inferSchema liest Spark alle Spalten als string
     return (
-        ctx.spark.read.csv(str(EDITORIAL_SCANNERS_FILE), sep=";", header=True)
+        ctx.spark.read.csv(str(scanners_file), sep=";", header=True)
         .select("id", "suffix", "type")
     )
 
