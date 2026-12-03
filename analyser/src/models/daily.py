@@ -86,4 +86,4 @@ class DailyResult:
     date: dt.date  # Tag der Daten
     generated_at: dt.datetime  # Zeitpunkt der Erzeugung dieser Datei (UTC)
     sensors: list[DailySensor]  # alle Sensor-IPs mit verlinktem Lebenszyklus, auch ohne Verbindungen
-    actors: list[DailyActor]  # Scanner-Gruppen; "unknown" nur mit analyse_unkown
+    actors: list[DailyActor]  # Scanner-Gruppen; "unknown" nur mit analyse.analyse_unknown

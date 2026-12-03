@@ -8,9 +8,10 @@ s3:
   region: us-east-1
   # Bucket im Pfad statt als Subdomain (für Ceph/MinIO true, für AWS false)
   path_style: true
-  bucket: <bucket>
-  # Ordner der Ergebnisse im Bucket (wie RESULTS_PREFIX im Analyser)
-  prefix: results
+  # aggregated-Speicher des Analysers (s3.aggregated in analyser/config.yaml)
+  bucket: <aggregated-bucket>
+  # Ordner der Ergebnisse im Bucket, wie s3.aggregated.prefix im Analyser; leer = Wurzel des Buckets
+  prefix: ""
   # Zugangsdaten; benötigt s3:GetObject auf den Prefix und s3:ListBucket auf den Bucket
   access_key_id: "<key>"
   secret_access_key: "<secret>"

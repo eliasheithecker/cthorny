@@ -12,13 +12,11 @@ from models import (
 )
 from models.paths import WorkingFiles
 from utils import (
-    AGGREGATED_RESULT_KIND,
     DAILY_RESULT_FILE,
-    DAILY_RESULT_KIND,
     METADATA_FILE,
     Context,
+    day_key,
     read_json,
-    results_key,
     window_file,
     write_json,
 )
@@ -40,18 +38,19 @@ def write_aggregated_result(ctx: Context) -> None:
         log.info("Aggregated results already exist, skipping step")
         return
 
-    results_dir = ctx.workingPathOf(WorkingFiles.AGGREGATE_S3_RESULTS_DIR)
+    daily_dir = ctx.workingPathOf(WorkingFiles.AGGREGATE_S3_DAILY_DIR)
+    aggregated_dir = ctx.workingPathOf(WorkingFiles.AGGREGATE_S3_AGGREGATED_DIR)
     as_of = ctx.date_of_data
 
     daily_files = {}
     for i in range(MAX_WINDOW_DAYS):
         day = as_of - dt.timedelta(days=i)
-        path = results_dir / results_key(day, DAILY_RESULT_KIND, DAILY_RESULT_FILE)
+        path = daily_dir / day_key(day, DAILY_RESULT_FILE)
         if path.is_file():
             daily_files[day] = path
 
     previous = None
-    previous_file = results_dir / results_key(as_of - dt.timedelta(days=1), AGGREGATED_RESULT_KIND, window_file("all"))
+    previous_file = aggregated_dir / day_key(as_of - dt.timedelta(days=1), window_file("all"))
     if previous_file.is_file():
         previous = read_json(previous_file)
         if previous.get("schema_version") != SCHEMA_VERSION:

@@ -33,7 +33,7 @@ viewer/
 flowchart LR
     Q["GET /2026-11-30/last_31d?sort=…&type=…"] --> I[index.php]
     I --> C["Config::source()"]
-    C --> S["S3Source + FileCache<br/>…/aggregated/*.json"]
+    C --> S["S3Source + FileCache<br/>…/year=…/month=…/day=…/*.json"]
     S --> M["Model: WindowResult, Metadata"]
     M --> V["View: ActorCard, Radar, Timeline"]
     V --> T["templates/page.php"]
@@ -41,10 +41,10 @@ flowchart LR
 
 ## Data source
 
-The viewer reads the files of the aggregate workflow directly from the bucket, one folder per reference date (`as_of`):
+The viewer reads the files of the aggregate workflow directly from the analyser's aggregated bucket (`s3.aggregated` in `analyser/config.yaml`), one folder per reference date (`as_of`):
 
 ```text
-<prefix>/year=YYYY/month=MM/day=DD/aggregated/
+<prefix>/year=YYYY/month=MM/day=DD/
 ├── last_7d.json, last_31d.json, last_365d.json, all.json   ← one window each (WindowResult)
 └── metadata.json                                           ← key figures per day of the last 365 days
 ```
@@ -60,8 +60,8 @@ s3:
   endpoint: https://radosgw.public.os.wwu.de   # empty = AWS
   region: us-east-1                             # signing region
   path_style: true                              # bucket in the path (Ceph/MinIO); false for AWS
-  bucket: thorny-data
-  prefix: results
+  bucket: thorny-aggregated                     # aggregated bucket of the analyser
+  prefix: ""                                    # same as s3.aggregated.prefix; empty = bucket root
   access_key_id: "…"
   secret_access_key: "…"
 cache:

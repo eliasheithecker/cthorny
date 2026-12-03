@@ -4,3 +4,5 @@ __pycache__/
 build/
 .DS_Store
 tmp
+# Konfiguration mit Zugangsdaten (Vorlage: config.example.yaml)
+config.yaml

@@ -21,6 +21,6 @@ def execute_zdns_ptr(ctx: Context) -> None:
     input_file = ctx.workingPathOf(WorkingFiles.ZDNS_RDNS_INPUT_ALL)
     log_file = ctx.workingPathOf(WorkingFiles.ZDNS_PTR_LOG)
 
-    execute_zdns(input_file, output_file, log_file)
+    execute_zdns(input_file, output_file, log_file, ctx.config.identify.zdns)
     
     log.info("PTR-Records gespeichert in %s (zdns-Log: %s)", output_file, log_file)

@@ -2,13 +2,10 @@ import logging
 from datetime import date
 from pathlib import Path
 
-from utils import Context, S3_BUCKET, S3_PROFILE, date_partition, run_aws_s3
+from utils import Context, date_partition, run_aws_s3
 from models.paths import WorkingFiles
 
 log = logging.getLogger(__name__)
-
-# Zum Testen auf kleineren Daten: Muster für region=..., z. B. "fra1"; "*" = alle Regionen
-REGION_FILTER = "*"
 
 DESCRIPTOR_LINK_FILE = "descriptor-link.txt"
 DESCRIPTOR_FILE = "descriptor.txt"
@@ -16,15 +13,15 @@ TERMINATION_FILE = "termination.txt"  # fehlt, solange der Lebenszyklus läuft
 
 
 def download_raw(ctx: Context) -> None:
-    """Lädt die Rohdaten des UTC-Tages per aws s3 sync nach raw/.
+    """Lädt die Rohdaten des UTC-Tages per aws s3 sync aus dem raw-Speicher (s3.raw) nach raw/.
 
-    Layout siehe docs/pages/reference/data-formats.md:
+    Layout unterhalb des Prefix siehe docs/pages/reference/data-formats.md:
     1. Alle Dateien der Tagespartition (year=/month=/day=/hour=*/): packets-*.pcap.gz,
        thorny-*.jsonl.gz und descriptor-link.txt. Das lokale Layout spiegelt den Bucket.
     2. Genau die descriptor.txt und termination.txt der Lebenszyklen, auf die die
        descriptor-link.txt des Tages verweisen, nach raw/descriptors/provider=…/region=…/ip=…/<start>/.
        termination.txt fehlt, solange der Lebenszyklus läuft.
-    ssh/ und tls/ werden nicht geladen.
+    ssh/ und tls/ werden nicht geladen. Mit download.region_filter lässt sich auf Regionen einschränken.
     sync überspringt bereits vorhandene, unveränderte Dateien, ein bestehendes raw/ wird also weiterverwendet.
     """
     raw_dir = ctx.workingPathOf(WorkingFiles.RAW_DIR)
@@ -35,14 +32,15 @@ def download_raw(ctx: Context) -> None:
         return
 
     d = ctx.date_of_data
-    log.info("Lade Rohdaten für %s aus %s (Profil: %s, Region: %s)",
-             d.isoformat(), S3_BUCKET, S3_PROFILE or "aus Umgebung", REGION_FILTER)
+    store = ctx.config.store("raw")
+    region_filter = ctx.config.download.region_filter
+    log.info("Lade Rohdaten für %s aus %s (Region: %s)", d.isoformat(), store.dir_uri(), region_filter)
 
     # 1. Tagespartition: '*' passt in aws-Filtern auch auf '/', also alle hour=HH/
     run_aws_s3(
-        "sync", S3_BUCKET, str(raw_dir),
+        store, "sync", store.dir_uri(), str(raw_dir),
         "--exclude", "*",
-        "--include", f"provider=*/region={REGION_FILTER}/ip=*/{date_partition(d)}/*",
+        "--include", f"provider=*/region={region_filter}/ip=*/{date_partition(d)}/*",
     )
 
     # 2. Verlinkte Deskriptoren
@@ -54,7 +52,7 @@ def download_raw(ctx: Context) -> None:
                  len(lifecycles), descriptors_dir)
         descriptors_dir.mkdir(parents=True, exist_ok=True)
         run_aws_s3(
-            "sync", S3_BUCKET, str(descriptors_dir),
+            store, "sync", store.dir_uri(), str(descriptors_dir),
             "--exclude", "*",
             *(arg for lc in sorted(lifecycles)
               for name in (DESCRIPTOR_FILE, TERMINATION_FILE)

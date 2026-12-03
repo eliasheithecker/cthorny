@@ -4,16 +4,10 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from utils import Context
+from utils import Context, IscConfig
 from models.paths import WorkingFiles
 
 log = logging.getLogger(__name__)
-
-# Liefert alle Research-Scanner, deren lastseen im Zeitraum [start, end] liegt.
-# Start = Ende = Tag der Daten -> alle an diesem Tag gesehenen Research-Scanner.
-ISC_RESEARCH_URL = "https://isc.sans.edu/api/threatcategory/research/{start}/{end}"
-USER_AGENT = "thorny-analyser"
-TIMEOUT_SECONDS = 60
 
 FIELDS = ["ip", "first_seen", "last_seen", "isc_id"]
 # XML-Tag -> Spalte in der TSV
@@ -25,11 +19,13 @@ XML_TO_FIELD = {
 }
 
 
-def _fetch_xml(day: str) -> bytes:
-    url = ISC_RESEARCH_URL.format(start=day, end=day)
+def _fetch_xml(day: str, cfg: IscConfig) -> bytes:
+    # Liefert alle Research-Scanner, deren lastseen im Zeitraum [start, end] liegt.
+    # Start = Ende = Tag der Daten -> alle an diesem Tag gesehenen Research-Scanner.
+    url = cfg.url.format(start=day, end=day)
     log.debug("Fetching ISC research scanners from %s", url)
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+    request = urllib.request.Request(url, headers={"User-Agent": cfg.user_agent})
+    with urllib.request.urlopen(request, timeout=cfg.timeout_seconds) as response:
         return response.read()
 
 
@@ -59,7 +55,7 @@ def collect_isc_research_scanners(ctx: Context) -> None:
     log.debug("ouput_dir created: %s", output_file.parent)
 
     day = ctx.date_of_data.isoformat()
-    rows = _parse_research(_fetch_xml(day))
+    rows = _parse_research(_fetch_xml(day, ctx.config.identify.isc))
 
     # Erst in eine temporäre Datei schreiben, damit ein abgebrochener Lauf
     # keine halbe Datei hinterlässt, die beim nächsten Lauf übersprungen würde.

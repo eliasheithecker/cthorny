@@ -21,7 +21,7 @@ def sensor_metadata(ctx: Context) -> None:
     Erweitert die Sensoren (eine Zeile pro IP) um die Verbindungen, die am Sensor ankamen.
 
     Zählweise wie in t3_analyse_traffic: Jedes SYN ohne ACK-Flag ist ein Verbindungsversuch,
-    halboffen sind die SYNs aus half_open_events (kein ACK innerhalb von FLOW_TIMEOUT),
+    halboffen sind die SYNs aus half_open_events (kein ACK innerhalb von identify.half_open.flow_timeout),
     voll (mit ACK) ist der Rest. Zuordnung allein über die Sensor-IP.
 
     Ausgabe (eine Zeile pro Sensor-IP):

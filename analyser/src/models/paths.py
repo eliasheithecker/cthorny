@@ -37,6 +37,7 @@ class WorkingFiles(StrEnum):
     SCANNER_GROUPS_TRAFFIC = "interim/scanners/scanner_groups_traffic.tsv"
     DAILY_RESULT_JSON = "results/daily_result.json"
     # aggregate-Workflow
-    AGGREGATE_S3_RESULTS_DIR = "aggregate/s3_results"  # Spiegel von results/ im Bucket
+    AGGREGATE_S3_DAILY_DIR = "aggregate/s3_daily"  # Spiegel des daily-Speichers (Tagesdateien der Fenster)
+    AGGREGATE_S3_AGGREGATED_DIR = "aggregate/s3_aggregated"  # Spiegel des aggregated-Speichers (all.json des Vortags)
     AGGREGATED_RESULTS_DIR = "results/aggregated"  # <window>.json je Fenster + metadata.json
 

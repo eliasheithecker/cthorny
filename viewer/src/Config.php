@@ -49,7 +49,7 @@ final class Config
         return new S3Source(
             client: new S3Client($options),
             bucket: self::string($s3, 'bucket', 's3.bucket'),
-            prefix: trim((string) ($s3['prefix'] ?? 'results'), '/'),
+            prefix: trim((string) ($s3['prefix'] ?? ''), '/'),
             cache: new FileCache(self::path((string) ($cache['dir'] ?? '.cache'))),
             cacheTtl: (int) ($cache['ttl'] ?? 86400),
             latestTtl: (int) ($cache['latest_ttl'] ?? 3600),

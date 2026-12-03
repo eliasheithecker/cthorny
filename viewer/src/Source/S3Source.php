@@ -15,9 +15,10 @@ use Viewer\Model\Window;
 use Viewer\Model\WindowResult;
 
 /**
- * Liest die Ergebnisse des aggregate-Workflows aus dem Bucket, alle Dateien über den FileCache:
- *   <prefix>/year=YYYY/month=MM/day=DD/aggregated/{last_7d,last_31d,last_365d,all}.json  (WindowResult)
- *   <prefix>/year=YYYY/month=MM/day=DD/aggregated/metadata.json                           (Metadata)
+ * Liest die Ergebnisse des aggregate-Workflows aus dem aggregated-Bucket (s3.aggregated im Analyser),
+ * alle Dateien über den FileCache; ein leerer Prefix ist die Wurzel des Buckets:
+ *   <prefix>/year=YYYY/month=MM/day=DD/{last_7d,last_31d,last_365d,all}.json  (WindowResult)
+ *   <prefix>/year=YYYY/month=MM/day=DD/metadata.json                           (Metadata)
  */
 final readonly class S3Source
 {
@@ -94,7 +95,7 @@ final readonly class S3Source
     /** Für Fehlermeldungen */
     public function describe(): string
     {
-        return "s3://{$this->bucket}/{$this->prefix}";
+        return rtrim("s3://{$this->bucket}/{$this->prefix}", '/');
     }
 
     private function key(string $date, string $file): string
@@ -103,7 +104,8 @@ final readonly class S3Source
         if ($d === false || $d->format('Y-m-d') !== $date) {
             throw new SourceException("Ungültiges Datum: $date");
         }
-        return sprintf('%s/year=%s/month=%s/day=%s/aggregated/%s', $this->prefix, $d->format('Y'), $d->format('m'), $d->format('d'), $file);
+        $key = sprintf('year=%s/month=%s/day=%s/%s', $d->format('Y'), $d->format('m'), $d->format('d'), $file);
+        return $this->prefix === '' ? $key : "{$this->prefix}/$key";
     }
 
     private function uri(string $key): string
