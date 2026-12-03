@@ -5,6 +5,8 @@ SYSTEM_PYTHON ?= python3
 PORT ?= 8000
 # hide Material's notice about its successor Zensical on every run
 export NO_MKDOCS_2_WARNING := 1
+# same notice from properdocs (dependency of mkdocs-redirects)
+export DISABLE_MKDOCS_2_WARNING := true
 
 .venv/.installed: requirements.txt
 	$(SYSTEM_PYTHON) -m venv .venv

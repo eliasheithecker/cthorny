@@ -1,16 +1,16 @@
-# Prerequisites
+# Requirements
 
-This page collects everything that must be in place before a deployment. The guides for the individual methods refer to it.
+This page collects everything that must be in place before an installation. The guides for the individual components refer to it. Tools for working on the code are listed under [Local development](../developer/local.md#tools).
 
 | What | Needed for |
 |---|---|
 | [AWS account and permissions](#aws) | AWS Spot (CLI), AWS Spot one-time (Terraform) |
 | [S3 bucket](#s3) | all sensors in the cloud, analyser |
 | [Sensor VM](#vm) | all sensors in the cloud |
-| [GitHub](#github) | release, sensor boot |
+| [GitHub](#github) | release, sensor boot, analyser installation |
 | [Operator workstation](#workstation) | all methods for thorny |
 | [SSH key](#ssh-key) | all sensors in the cloud |
-| [Analyser](#analyser) | analyser |
+| [Analyser server](#analyser) | analyser |
 | [Viewer](#viewer) | viewer |
 
 ## AWS account and permissions {#aws}
@@ -141,9 +141,9 @@ aws --profile cthorny-s3 s3 rm s3://<bucket>/test.txt
 
 ## GitHub {#github}
 
-- **Public repo:** The sensors load scripts and release without authentication from `raw.githubusercontent.com` and `github.com`.
+- **Public repo:** The sensors and the analyser install script load scripts and release without authentication from `raw.githubusercontent.com` and `github.com`.
 - **GitHub Actions** enabled, with write access to releases (`permissions: contents: write` is set in the workflow).
-- Permission to push tags, see [Creating a release](release.md).
+- Permission to push tags, see [Creating a release](../developer/release.md).
 
 ## Operator workstation {#workstation}
 
@@ -153,10 +153,8 @@ aws --profile cthorny-s3 s3 rm s3://<bucket>/test.txt
 | Terraform | ≥ 1.6 | Terraform method. Installation: `brew tap hashicorp/tap && brew install hashicorp/tap/terraform` |
 | ssh, ssh-keygen | – | key pair, access to sensors (port 28763) |
 | jq | – | `teardown-all.sh` |
-| git | – | release (pushing tags) |
-| Go | per `thorny/go.mod` (1.26) | building and testing thorny locally |
-| make | – | all Makefiles in the repo |
-| Docker with Compose | Compose ≥ 2.30 (`post_start`) | local test |
+| git | – | cloning the repo (Terraform files, `teardown-all.sh`) |
+| curl | – | checking a release, downloading install scripts |
 
 ### SSH key {#ssh-key}
 
@@ -202,21 +200,17 @@ ssh-keygen -l -f ~/.ssh/cthorny.pub   # type and bit length, e.g. "256 SHA256:�
 | Connect | `ssh -i ~/.ssh/cthorny -p 28763 ubuntu@<ip>` |
 | Tear down | `./teardown-all.sh ~/.ssh/cthorny` |
 
-## Analyser {#analyser}
+## Analyser server {#analyser}
 
-| Dependency | Version |
+| Requirement | Value |
 |---|---|
-| Python | 3.11 or 3.12 (`requires-python = ">=3.11,<3.13"`) |
-| PySpark | ≥ 4.0 |
-| pandas | < 3 |
-| Java | 17 or 21 (for Spark 4) |
-| AWS CLI | v2 |
-| zdns | – |
-| tshark, mergecap | from Wireshark |
-| gunzip | – |
-| make | – |
+| Operating system | Ubuntu 24.04, amd64 or arm64, without Docker |
+| Access | root (sudo) |
+| RAM | at least `spark.driver_memory` (default `8g`) plus 2–4 GiB |
+| Disk | one day of raw data plus intermediate results |
+| Network | outbound to S3, GitHub, ISC, DNS; details under [Analyser → Requirements](analyser.md#requirements) |
 
-`make -C analyser install` installs PySpark and pandas into `analyser/.venv`.
+All dependencies (Python 3.12, Java 21, tshark/mergecap, AWS CLI v2, zdns, Python packages) are installed by `install-analyser.sh`, see [Install → Analyser](analyser.md).
 
 ## Viewer {#viewer}
 

@@ -24,7 +24,7 @@ import (
 
 	"go.yaml.in/yaml/v4"
 	"golang.org/x/crypto/ssh"
-	"golang.org/x/crypto/ssh/terminal"
+	terminal "golang.org/x/term"
 )
 
 // SSH config struct
@@ -97,7 +97,7 @@ func (sh *SshHandlerInstance) loadSshConfig(raw HandlerConfig) error {
 	valuesRaw := raw["values"]
 	fmt.Println(valuesRaw)
 	valuesYaml, _ := yaml.Marshal(valuesRaw)
-	fmt.Println(valuesYaml)
+	fmt.Println(string(valuesYaml))
 
 	if err := yaml.Unmarshal(valuesYaml, cfg); err != nil {
 		return err
@@ -590,7 +590,7 @@ func (sh *SshHandlerInstance) handleConn(ctx context.Context, nConn net.Conn) {
 						if req.WantReply {
 							req.Reply(true, nil)
 						}
-						
+
 						log.Printf("[SSH] %s attempted exec: %s", sess.clientIP, sess.commandData)
 						conn.Close()
 						return
@@ -603,7 +603,7 @@ func (sh *SshHandlerInstance) handleConn(ctx context.Context, nConn net.Conn) {
 						if req.WantReply {
 							req.Reply(false, nil)
 						}
-						
+
 						log.Printf("[SSH] %s attempted subsystem: %s", sess.clientIP, sess.commandData)
 						conn.Close()
 						return

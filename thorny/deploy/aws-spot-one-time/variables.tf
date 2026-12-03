@@ -11,12 +11,12 @@ variable "instances" {
 }
 
 variable "thorny_version" {
-  description = "Git tag whose scripts and release are deployed, e.g. thorny-v0.1.0. Changing it replaces all instances."
+  description = "Git tag whose scripts and release are deployed, e.g. v0.2.0. Changing it replaces all instances."
   type        = string
 
   validation {
-    condition     = can(regex("^thorny-v[0-9]", var.thorny_version))
-    error_message = "Expected a tag like thorny-v0.1.0."
+    condition     = can(regex("^(thorny-)?v[0-9]", var.thorny_version)) # thorny-v…: tags before the shared release
+    error_message = "Expected a release tag like v0.2.0."
   }
 }
 

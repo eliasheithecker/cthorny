@@ -1,6 +1,6 @@
 # Data formats
 
-This page describes all files that the sensors write to the S3 bucket. How and when they are created is described under [Deploy scripts](../architecture/thorny/scripts/index.md).
+This page describes all files that the sensors write to the S3 bucket. How and when they are created is described under [Deploy scripts](../developer/architecture/thorny/scripts/index.md).
 
 ## S3 layout {#s3-layout}
 
@@ -53,7 +53,7 @@ The first window starts at 10:10 (`1794996600`), i.e. before the lifecycle start
 JSON on one line, written at boot. The start time is encoded in the folder name, not in the contents.
 
 ```json
-{"hostname":"ip-172-31-0-12","provider":"aws","ipv4":"192.0.2.10","ipv6":"2001:db8::1","os":"Ubuntu22.04.5LTS","region":"eu-central-1a","version":"thorny-v0.1.0"}
+{"hostname":"ip-172-31-0-12","provider":"aws","ipv4":"192.0.2.10","ipv6":"2001:db8::1","os":"Ubuntu22.04.5LTS","region":"eu-central-1a","version":"v0.2.0"}
 ```
 
 | Field | Contents |
@@ -63,7 +63,7 @@ JSON on one line, written at boot. The start time is encoded in the folder name,
 | `ipv4` | public IPv4 |
 | `ipv6` | public IPv6, empty if there is none (e.g. in the AWS default VPC) |
 | `os` | `PRETTY_NAME` from `/etc/os-release` without spaces |
-| `version` | Git tag the sensor was started with, `dev` in the local test |
+| `version` | Git tag the sensor was started with, `dev` in the local test. Data from before the shared release carries `thorny-vX.Y.Z` |
 
 ### descriptor-link.txt
 
@@ -186,4 +186,4 @@ The remaining fields depend on the protocol.
 ## Analyser results
 
 !!! note "Coming soon"
-    The formats of the daily file (`DailyResult`) and the window file (`AggregatedResult`) will follow together with the pages on the [analyser](../architecture/analyser/index.md).
+    The formats of the daily file (`DailyResult`) and the window file (`AggregatedResult`) will follow together with the pages on the [analyser](../developer/architecture/analyser/index.md).

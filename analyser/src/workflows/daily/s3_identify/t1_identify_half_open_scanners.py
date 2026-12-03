@@ -1,6 +1,5 @@
 import logging
 from collections import defaultdict, deque
-from pathlib import Path
 
 from utils import Context
 from models.paths import WorkingFiles

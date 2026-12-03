@@ -1,6 +1,6 @@
 # Go application
 
-thorny is a honeypot written in Go. For each configured port it opens a TCP listener and hands every connection to a **handler** that imitates the protocol: SSH, Telnet, SMTP or LDAP. At the end of each session, the handler writes one JSON line with everything the client did. The fields are listed under [Data formats](../../reference/data-formats.md#thorny-logs).
+thorny is a honeypot written in Go. For each configured port it opens a TCP listener and hands every connection to a **handler** that imitates the protocol: SSH, Telnet, SMTP or LDAP. At the end of each session, the handler writes one JSON line with everything the client did. The fields are listed under [Data formats](../../../reference/data-formats.md#thorny-logs).
 
 ## Structure
 

@@ -54,14 +54,14 @@ flowchart TB
 
 ### 1. Check prerequisites
 
-Everything required is listed under [Prerequisites](../prerequisites.md). Before the first run, tick off this list:
+Everything required is listed under [Requirements](../requirements.md). Before the first run, tick off this list:
 
-- [ ] Terraform ≥ 1.6, AWS CLI v2, jq and ssh are installed ([Operator workstation](../prerequisites.md#workstation))
-- [ ] `aws sts get-caller-identity --profile cthorny-ec2` shows the IAM user ([Setting up the AWS CLI](../prerequisites.md#aws-cli))
-- [ ] the bucket is reachable from the Internet, and there are dedicated keys for it ([S3 bucket](../prerequisites.md#s3))
-- [ ] an SSH key exists, e.g. `~/.ssh/cthorny` and `~/.ssh/cthorny.pub` ([Operator workstation](../prerequisites.md#workstation))
-- [ ] the release for the desired version exists, and both `curl` checks return `200` ([Creating a release](../release.md#verify))
-- [ ] the desired regions are enabled in the account and have a default VPC ([Regions](../prerequisites.md#regions))
+- [ ] Terraform ≥ 1.6, AWS CLI v2, jq and ssh are installed ([Operator workstation](../requirements.md#workstation))
+- [ ] `aws sts get-caller-identity --profile cthorny-ec2` shows the IAM user ([Setting up the AWS CLI](../requirements.md#aws-cli))
+- [ ] the bucket is reachable from the Internet, and there are dedicated keys for it ([S3 bucket](../requirements.md#s3))
+- [ ] an SSH key exists, e.g. `~/.ssh/cthorny` and `~/.ssh/cthorny.pub` ([Operator workstation](../requirements.md#workstation))
+- [ ] the release for the desired version exists, and both `curl` checks return `200` ([Creating a release](../../developer/release.md#verify))
+- [ ] the desired regions are enabled in the account and have a default VPC ([Regions](../requirements.md#regions))
 
 ### 2. Prepare the folder
 
@@ -84,7 +84,7 @@ cp terraform.tfvars.example terraform.tfvars
 
 | Variable | Source | Example |
 |---|---|---|
-| `thorny_version` | tag of the release | `"thorny-v0.1.0"` |
+| `thorny_version` | tag of the release | `"v0.2.0"` |
 | `instances` | your decision: which regions, how many sensors | `{ "eu-central-1" = 1, "us-east-1" = 2 }` |
 | `ssh_public_key` | contents of `~/.ssh/cthorny.pub`, one line | `"ssh-ed25519 AAAA… cthorny"` |
 | `s3_bucket` | name of the bucket, without `s3://` | `"thorny-data"` |
@@ -94,7 +94,7 @@ cp terraform.tfvars.example terraform.tfvars
 | `owner` | your IAM username (`aws sts get-caller-identity`) | `"my-iam-user"` |
 
 ```hcl title="terraform.tfvars"
-thorny_version = "thorny-v0.1.0"
+thorny_version = "v0.2.0"
 
 instances = {
   "eu-central-1" = 1
@@ -282,7 +282,7 @@ Within a region, Terraform always removes the sensors with the **highest** numbe
 
 A new version **replaces all instances**: spot instances with `InstanceInterruptionBehavior=terminate` cannot be stopped and therefore cannot be restarted with new user data either.
 
-1. [Create a release](../release.md) and verify it.
+1. [Create a release](../../developer/release.md) and verify it.
 2. `./teardown-all.sh ~/.ssh/cthorny`
 3. Change `thorny_version` in `terraform.tfvars`.
 4. `terraform plan -out=sensors.tfplan`: every sensor `must be replaced`, i.e. `N to add, N to destroy`.
@@ -328,7 +328,7 @@ The one-time spot requests end with the instances, and the volumes are deleted a
 | Variable | Default | Meaning |
 |---|---|---|
 | `instances` | – | sensors per region, e.g. `{ "eu-central-1" = 2 }` |
-| `thorny_version` | – | Git tag, e.g. `thorny-v0.1.0` |
+| `thorny_version` | – | Git tag, e.g. `v0.2.0` |
 | `ssh_public_key` | – | public SSH key, one line |
 | `s3_bucket`, `s3_endpoint`, `s3_access_key`, `s3_secret_key` | – | S3 bucket and its keys |
 | `webhook_pw` | – | letters and digits only, at least 16 characters |
@@ -353,7 +353,7 @@ The state is stored locally in `terraform.tfstate` in this folder. It contains t
 
 ## Restricted AWS accounts
 
-The deployment is built to work with the restricted permissions described under [Prerequisites → AWS](../prerequisites.md#aws). For Terraform this means:
+The deployment is built to work with the restricted permissions described under [Requirements → AWS](../requirements.md#aws). For Terraform this means:
 
 - **Tags:** `Owner` is applied via `default_tags` at creation time to the instance, root volume, security group and key pair. `aws_instance` cannot tag the spot request. If your policy requires the tag on the spot request as well, use the [CLI method](aws-spot-cli.md), which tags it.
 - **`aws_instance` instead of a launch template or auto scaling group:** interrupted instances are only replaced by the next `apply`.

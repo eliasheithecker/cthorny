@@ -27,7 +27,7 @@ S3_AC_KEY="${s3_access_key}"
 S3_SC_KEY="${s3_secret_key}"
 WH_PW="${webhook_pw}"
 REGION="${region}"
-VERSION="${thorny_version}"   # git tag of the release, e.g. thorny-v0.1.0
+VERSION="${thorny_version}"   # git tag of the release, e.g. v0.2.0
 
 curl -fsSL "https://raw.githubusercontent.com/eliasheithecker/cthorny/$VERSION/thorny/deploy/startup.sh" \
   | THORNY_VERSION="$VERSION" bash -s -- "$S3_BUCKET" "$S3_LOCATION" "$S3_AC_KEY" "$S3_SC_KEY" "$WH_PW" "aws" "$REGION"

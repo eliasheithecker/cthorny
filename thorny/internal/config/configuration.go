@@ -52,7 +52,7 @@ func NewConfig(configPath *string) (*Config, error) {
 		return nil, err
 	}
 
-	defer file.Close()
+	defer func() { _ = file.Close() }() // read only, nothing to flush
 
 	decoder := yaml.NewDecoder(file)
 

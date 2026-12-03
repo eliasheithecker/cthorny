@@ -75,7 +75,7 @@ At the end, the log says `We are operational, lifecycle s3://…`. The complete 
 | webhook | latest release of `adnanh/webhook` |
 | AWS CLI | `awscli.amazonaws.com` |
 
-`BASE_URL` and `THORNY_RELEASE_URL` may also be `file://` URLs. This is how the [local test](../../../deployment/thorny/local.md) loads everything from the working copy.
+`BASE_URL` and `THORNY_RELEASE_URL` may also be `file://` URLs. This is how the [local test](../../../thorny-local.md) loads everything from the working copy.
 
 ## When startup aborts
 

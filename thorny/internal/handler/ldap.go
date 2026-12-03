@@ -234,7 +234,6 @@ type LdapSession struct {
 	tlsActive        bool
 	logger           *slog.Logger
 	start            time.Time
-	port             int
 	tlsUsed          bool
 	tlsVersion       string
 	tlsCipherSuite   string
@@ -243,7 +242,6 @@ type LdapSession struct {
 	loginDN          string
 	password         string
 	searchAttempted  bool
-	duration         time.Duration
 	numMessages      int
 	bindAttempts     int
 	disconnectReason string

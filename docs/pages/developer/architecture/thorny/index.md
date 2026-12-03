@@ -50,7 +50,7 @@ On AWS the interface only knows the private IP; public traffic arrives via NAT. 
 
 ## Files on the instance
 
-Configuration, lifecycle state, data before upload, programs and logs live in fixed locations. The full list is under [Files on the sensor](../../reference/sensor-files.md). The most important ones:
+Configuration, lifecycle state, data before upload, programs and logs live in fixed locations. The full list is under [Files on the sensor](../../../reference/sensor-files.md). The most important ones:
 
 | Path | Contents |
 |---|---|
@@ -89,4 +89,4 @@ curl -k "https://[<ipv6>]:51337/hooks/teardown?token=<webhook-pw>"
 | `redeploy` | yes | `cloud-init clean --reboot`: user data runs again from scratch |
 
 !!! note "Not reachable on AWS"
-    The AWS deployment uses the default VPC, which has no IPv6. The AWS sensors are therefore controlled via SSH, e.g. with `teardown-all.sh` (see [Terraform](../../deployment/thorny/aws-spot-terraform.md#teardown-before-terminating)).
+    The AWS deployment uses the default VPC, which has no IPv6. The AWS sensors are therefore controlled via SSH, e.g. with `teardown-all.sh` (see [Terraform](../../../administration/thorny/aws-spot-terraform.md#teardown-before-terminating)).

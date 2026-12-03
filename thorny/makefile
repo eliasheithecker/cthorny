@@ -12,6 +12,14 @@ build:
 test:
 	go test ./...
 
+# Same checks as .github/workflows/ci.yml (needs golangci-lint, shellcheck and terraform)
+lint:
+	@test -z "$$(gofmt -l .)" || { echo "not formatted with gofmt:"; gofmt -l .; exit 1; }
+	go vet ./...
+	golangci-lint run ./...
+	shellcheck --severity=warning deploy/*.sh deploy/services/*.sh deploy/aws-spot-one-time/*.sh
+	cd deploy/aws-spot-one-time && terraform fmt -check *.tf
+
 # Static linux binaries for the cloud sensors (deploy/startup.sh downloads them
 # from the GitHub release). gopacket is used without pcap, so no cgo is needed.
 release:

@@ -26,7 +26,7 @@ stateDiagram-v2
 
 `/root/config/teardownState.txt` holds the state: `available` → `started` → `finished`.
 
-All files of a lifecycle are stored in the bucket under `provider=…/region=…/ip=…/<start>/`. Because cloud providers reassign IPs, the descriptor and `termination.txt` belong to the lifecycle and not just to the IP. See [Data formats](../../../reference/data-formats.md#s3-layout).
+All files of a lifecycle are stored in the bucket under `provider=…/region=…/ip=…/<start>/`. Because cloud providers reassign IPs, the descriptor and `termination.txt` belong to the lifecycle and not just to the IP. See [Data formats](../../../../reference/data-formats.md#s3-layout).
 
 ## How the scripts interact
 
@@ -42,7 +42,7 @@ All files of a lifecycle are stored in the bucket under `provider=…/region=…
 | `status.sh`, `ping.sh` | webhook | `systemctl is-active` | `/root/config/*` | – |
 | `restart.sh`, `redeploy.sh` | webhook | `reboot` or `cloud-init clean --reboot` | – | – |
 
-Which files the scripts create on the instance is listed under [Files on the sensor](../../../reference/sensor-files.md).
+Which files the scripts create on the instance is listed under [Files on the sensor](../../../../reference/sensor-files.md).
 
 ## lib.sh
 
@@ -61,4 +61,4 @@ All scripts source `/var/scripts/lib.sh`. It defines the paths and provides shar
 
 `lib.sh` also sets `PATH` (cron does not know `/usr/local/bin`) and `AWS_CONFIG_FILE` and `AWS_SHARED_CREDENTIALS_FILE`. This way every script can simply call `aws s3 …`.
 
-All paths can be overridden via environment variables (`CONFIG_DIR`, `SPOOL_GOTRACE`, `SPOOL_THORNY`, `IMDS_URL` …). The [local test](../../../deployment/thorny/local.md) makes use of this.
+All paths can be overridden via environment variables (`CONFIG_DIR`, `SPOOL_GOTRACE`, `SPOOL_THORNY`, `IMDS_URL` …). The [local test](../../../thorny-local.md) makes use of this.

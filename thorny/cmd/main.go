@@ -40,7 +40,11 @@ func main() {
 		fmt.Fprintf(os.Stderr, "failed to set up log writer: %v\n", err)
 		os.Exit(1)
 	}
-	defer logWriter.Close()
+	defer func() {
+		if err := logWriter.Close(); err != nil {
+			fmt.Fprintf(os.Stderr, "failed to close log writer: %v\n", err)
+		}
+	}()
 	jsonHandler := slog.NewJSONHandler(logWriter, &slog.HandlerOptions{
 		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
 			switch a.Key {
@@ -58,8 +62,15 @@ func main() {
 	sensorLogger := slog.New(jsonHandler).With("sensor_ip", sensorIP)
 
 	// TODO create certs for ssh and tls, add to context
-	os.MkdirAll("cert", os.ModePerm)
+	if err := os.MkdirAll("cert", os.ModePerm); err != nil {
+		fmt.Fprintf(os.Stderr, "failed to create cert directory: %v\n", err)
+		os.Exit(1)
+	}
 	tlsUserConf, err := lib.NewTlsUserConfig(config.Tls, config.Network.Ips)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "invalid TLS config: %v\n", err)
+		os.Exit(1)
+	}
 	if err := lib.GenerateSelfSignedCert(tlsUserConf); err != nil {
 		panic(err)
 	}
@@ -73,15 +84,24 @@ func main() {
 	}() */
 
 	fr := filter.NewFilterRegistry()
-	fr.Init()
+	if err := fr.Init(); err != nil {
+		fmt.Fprintf(os.Stderr, "failed to register filters: %v\n", err)
+		os.Exit(1)
+	}
 
 	for _, f := range config.Filters {
-		fr.Activate(f)
+		if err := fr.Activate(f); err != nil {
+			fmt.Fprintf(os.Stderr, "failed to activate filter %s: %v\n", f.Name, err)
+			os.Exit(1)
+		}
 	}
 
 	// Register, activate and serve configured protocol handlers
 	hr := handler.NewHandlerRegistry()
-	hr.Init()
+	if err := hr.Init(); err != nil {
+		fmt.Fprintf(os.Stderr, "failed to register handlers: %v\n", err)
+		os.Exit(1)
+	}
 
 	for port, h := range config.Handlers {
 		listener, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
@@ -92,7 +112,10 @@ func main() {
 		portLogger := sensorLogger.With(
 			slog.Int("sensor_port", port),
 		)
-		hr.Activate(port, h, listener, portLogger)
+		if err := hr.Activate(port, h, listener, portLogger); err != nil {
+			fmt.Fprintf(os.Stderr, "failed to activate handler %s on port %d: %v\n", h.Name, port, err)
+			os.Exit(1)
+		}
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())

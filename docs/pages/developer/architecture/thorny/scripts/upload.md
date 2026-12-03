@@ -68,4 +68,4 @@ thorny does not need this: it writes the public IP directly as `sensor_ip` into 
 
 Each file is transferred exactly once and does not change afterwards. A sync would upload growing files in full again and again. Traffic between regions is charged per GB, and open pcaps are not compressed yet. In addition, a reader in the bucket could see half-written files.
 
-Where the files end up in the bucket is described under [Data formats](../../../reference/data-formats.md#s3-layout).
+Where the files end up in the bucket is described under [Data formats](../../../../reference/data-formats.md#s3-layout).

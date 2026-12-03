@@ -1,0 +1,22 @@
+# golangci-lint v2, standard linters (errcheck, govet, ineffassign, staticcheck, unused).
+# Run locally: make lint; in CI: .github/workflows/ci.yml
+version: "2"
+
+linters:
+  settings:
+    errcheck:
+      # The honeypot talks to arbitrary, often misbehaving clients. Errors when writing to,
+      # setting deadlines on or closing a client connection (or an SSH channel/request of it)
+      # only mean that the client is gone; the session ends either way and is logged by the handler.
+      exclude-functions:
+        - (net.Conn).Write
+        - (net.Conn).Close
+        - (net.Conn).SetDeadline
+        - (net.Conn).SetReadDeadline
+        - (net.Conn).SetWriteDeadline
+        - (net.Listener).Close
+        - (golang.org/x/crypto/ssh.Conn).Close
+        - (golang.org/x/crypto/ssh.Channel).Close
+        - (golang.org/x/crypto/ssh.NewChannel).Reject
+        - (*golang.org/x/crypto/ssh.Request).Reply
+        - (*golang.org/x/term.Terminal).Write

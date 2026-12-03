@@ -1,5 +1,7 @@
 # Konfiguration des Analysers. Als config.yaml neben dieser Datei ablegen (nicht in git, enthält Zugangsdaten).
 # Anderer Pfad: --config <datei> oder Umgebungsvariable ANALYSER_CONFIG.
+# Installation per install-analyser.sh: diese Vorlage liegt im Release als analyser-config.example.yaml und passt
+# nur zu dessen Version; die Config landet unter <dir>/config.yaml.
 #
 # s3: kein Default, jeder Speicher wird vollständig angegeben (es wird kein AWS-Profil und kein ~/.aws gelesen).
 #     Benötigt werden: daily-Workflow raw + daily, aggregate-Workflow daily + aggregated.

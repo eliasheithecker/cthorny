@@ -31,6 +31,7 @@ type TlsUserConfig struct {
 }
 
 type ctxKeyTlsConfig struct{}
+
 var CtxTlsUserConfig = &ctxKeyTlsConfig{}
 
 func NewTlsUserConfig(raw any, ips []net.IP) (*TlsUserConfig, error) {
@@ -152,13 +153,7 @@ func writePEMFiles(
 		return err
 	}
 
-	certOut, err := os.Create(certPath)
-	if err != nil {
-		return err
-	}
-	defer certOut.Close()
-
-	if err := pem.Encode(certOut, &pem.Block{
+	if err := writePEM(certPath, &pem.Block{
 		Type:  "CERTIFICATE",
 		Bytes: certDER,
 	}); err != nil {
@@ -170,18 +165,22 @@ func writePEMFiles(
 		return err
 	}
 
-	keyOut, err := os.Create(keyPath)
+	return writePEM(keyPath, &pem.Block{
+		Type:  "RSA PRIVATE KEY",
+		Bytes: keyBytes,
+	})
+}
+
+// writePEM writes one PEM block to path. The error of Close is returned as well,
+// because a failed flush means an incomplete certificate or key on disk.
+func writePEM(path string, block *pem.Block) error {
+	out, err := os.Create(path)
 	if err != nil {
 		return err
 	}
-	defer keyOut.Close()
-
-	if err := pem.Encode(keyOut, &pem.Block{
-		Type:  "RSA PRIVATE KEY",
-		Bytes: keyBytes,
-	}); err != nil {
+	if err := pem.Encode(out, block); err != nil {
+		_ = out.Close() // the encode error is the relevant one
 		return err
 	}
-
-	return nil
+	return out.Close()
 }

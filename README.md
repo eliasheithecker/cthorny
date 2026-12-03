@@ -34,6 +34,8 @@ make -C viewer run                                        # view results on http
 cd thorny/deploy/aws-spot-one-time && terraform apply     # launch sensors on AWS
 ```
 
+Releases (`vX.Y.Z`) contain all components and one install script per component, e.g. `install-analyser.sh` for a nightly analyser on Ubuntu 24.04.
+
 ## Documentation
 
 Online: **<https://eliasheithecker.github.io/cthorny/>**
@@ -44,7 +46,11 @@ Locally:
 make -C docs      # http://localhost:8000
 ```
 
-The docs cover architecture, deployment (local, AWS CLI, Terraform), prerequisites and data formats.
+The docs are split by audience:
+
+- **Developer:** architecture, local development, pipelines (CI, release), creating a release
+- **Administration:** requirements, installing and running thorny (AWS CLI, Terraform), the analyser and the viewer
+- **Reference:** data formats, files on the sensor
 
 ## Acknowledgements
 

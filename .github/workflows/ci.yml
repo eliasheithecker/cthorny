@@ -1,0 +1,117 @@
+# Build, lint and test of thorny, analyser and the docs on every push and pull request.
+# release.yml calls this workflow (workflow_call) before it builds a release, so a release
+# is only published from a state that passes the same checks.
+# Run the same checks locally: make -C thorny lint test release, make -C analyser lint test, make -C docs build
+name: ci
+
+on:
+  push:
+    branches: ["**"]   # branches only; tag pushes are covered by release.yml
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  thorny:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: thorny
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: thorny/go.mod
+          cache-dependency-path: thorny/go.sum
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "not formatted with gofmt (run: gofmt -w .):"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0
+          working-directory: thorny
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build release binaries
+        run: make release
+
+      - name: shellcheck
+        run: shellcheck --severity=warning deploy/*.sh deploy/services/*.sh deploy/aws-spot-one-time/*.sh
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform fmt and validate
+        working-directory: thorny/deploy/aws-spot-one-time
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+
+  analyser:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: analyser
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: analyser/pyproject.toml
+
+      # Spark 4 needs Java 17 or 21 (for tests that start a Spark session)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install
+        run: python -m pip install -e . ruff
+
+      - name: ruff
+        run: ruff check
+
+      - name: Import check
+        run: python src/main.py --help > /dev/null
+
+      - name: Test
+        # exit code 5 = no tests found (Python >= 3.12); fine as long as there are none
+        run: python -m unittest discover -s src || [ $? -eq 5 ]
+
+      - name: shellcheck
+        run: shellcheck --severity=warning scripts/*.sh deploy/*.sh
+
+      - name: Install script smoke test
+        run: bash deploy/install-analyser.sh -h
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: docs/requirements.txt
+
+      - name: Build (strict, fails on broken links)
+        run: make -C docs build SYSTEM_PYTHON=python

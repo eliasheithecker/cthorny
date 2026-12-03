@@ -1,6 +1,4 @@
 import logging
-import subprocess
-from importlib.resources import as_file, files
 from pathlib import Path
 
 from utils import Context, execute_zdns

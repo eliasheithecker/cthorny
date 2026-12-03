@@ -27,7 +27,7 @@ flowchart LR
 | thorny | Go | `thorny/cmd`, `thorny/internal` | on every sensor, permanently | [Go application](thorny/go-application.md) |
 | gotrace | Go | separate repo (gitlab.git.nrw) | on every sensor, permanently | [Sensor](thorny/index.md) |
 | Deploy scripts | Bash | `thorny/deploy` | on every sensor, at boot and via cron | [Deploy scripts](thorny/scripts/index.md) |
-| Terraform | HCL | `thorny/deploy/aws-spot-one-time` | on the operator's machine | [Deployment](../deployment/thorny/aws-spot-terraform.md) |
+| Terraform | HCL | `thorny/deploy/aws-spot-one-time` | on the operator's machine | [Deployment](../../administration/thorny/aws-spot-terraform.md) |
 | Analyser | Python, PySpark | `analyser/` | once per night | [Analyser](analyser/index.md) |
 | Viewer | PHP | `viewer/` | web server | [Viewer](viewer.md) |
 
@@ -51,7 +51,12 @@ Details: [Viewer](viewer.md).
 
 ## Versioning
 
-A sensor always runs with exactly one Git tag `thorny-vX.Y.Z`. At boot, it loads the deploy scripts from this tag and, via the matching GitHub release, the thorny binary and its config. A reboot therefore brings back the same state, even if `main` has changed in the meantime. Only gotrace is not versioned; it always comes from the `main` build of its own repo. How a release is created is described under [Creating a release](../deployment/release.md).
+All components share one version: a Git tag `vX.Y.Z` and the GitHub release built from it.
+
+- A sensor always runs with exactly one tag. At boot, it loads the deploy scripts from this tag and, via the matching release, the thorny binary and its config. A reboot therefore brings back the same state, even if `main` has changed in the meantime. Only gotrace is not versioned; it always comes from the `main` build of its own repo.
+- The analyser is installed from the release of a tag (source, zdns, install script) and stays on that version until it is upgraded.
+
+How a release is created is described under [Creating a release](../release.md).
 
 ## Origin
 

@@ -4,11 +4,11 @@ This guide launches **one** spot instance by hand with the AWS CLI, without Terr
 
 ## Prerequisites
 
-- AWS account with the required permissions and the CLI profile `cthorny-ec2`, see [Prerequisites → AWS](../prerequisites.md#aws)
-- an S3 bucket reachable from the Internet with dedicated keys, see [Prerequisites → S3](../prerequisites.md#s3)
-- a [release](../release.md) for the desired tag
+- AWS account with the required permissions and the CLI profile `cthorny-ec2`, see [Requirements → AWS](../requirements.md#aws)
+- an S3 bucket reachable from the Internet with dedicated keys, see [Requirements → S3](../requirements.md#s3)
+- a [release](../../developer/release.md) for the desired tag
 
-Every command below sets the tag `Owner=<IAM username>` **at creation time** via `--tag-specifications`. This way the commands also work with an `Owner`-tag-based IAM policy (see [Prerequisites → AWS](../prerequisites.md#aws)).
+Every command below sets the tag `Owner=<IAM username>` **at creation time** via `--tag-specifications`. This way the commands also work with an `Owner`-tag-based IAM policy (see [Requirements → AWS](../requirements.md#aws)).
 
 ## 1. Preparation {#preparation}
 
@@ -80,7 +80,7 @@ Content-Transfer-Encoding: 7bit
 Content-Disposition: attachment; filename="001.txt"
 
 #!/bin/bash
-VERSION='thorny-v0.1.0'
+VERSION='v0.2.0'
 curl -fsSL "https://raw.githubusercontent.com/eliasheithecker/cthorny/$VERSION/thorny/deploy/startup.sh" \
   | THORNY_VERSION="$VERSION" bash -s -- '<bucket>' '<https://s3.…>' '<ACCESS_KEY>' '<SECRET_KEY>' '<WEBHOOK_PW>' 'aws' 'eu-central-1a'
 

@@ -1,4 +1,4 @@
-# Local
+# thorny local test
 
 There are two ways to run thorny locally:
 
@@ -7,7 +7,7 @@ There are two ways to run thorny locally:
 | [thorny only](#thorny-only) | the Go program directly on your own machine | developing and trying out handlers |
 | [Sensor in Docker](#sensor-in-docker) | a complete sensor with gotrace, upload, spot-watch and webhook | testing the deploy scripts without the cloud |
 
-You need Go and make, and for the sensor in Docker additionally Docker with Compose ≥ 2.30. Versions: [Prerequisites → Operator workstation](../prerequisites.md#workstation).
+You need Go and make, and for the sensor in Docker additionally Docker with Compose ≥ 2.30. Versions: [Local development → Tools](local.md#tools).
 
 ## thorny only {#thorny-only}
 

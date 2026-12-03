@@ -1,0 +1,127 @@
+# Builds one release for all components when a tag "v*" is pushed, e.g.:
+#   git tag v0.2.0 && git push origin v0.2.0
+# Tags with a suffix (v0.2.0-rc.1) become pre-releases.
+#
+# Asset names carry no version: the tag is already part of the download URL
+#   https://github.com/eliasheithecker/cthorny/releases/download/<tag>/<asset>
+# Each component has its own build job and its own install script; publish collects them all.
+# A new component (e.g. the viewer) is a further build-* job plus an entry in publish.needs.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  # zdns for the analyser (github.com/zmap/zdns), built from this tag
+  ZDNS_VERSION: v2.1.1
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  # thorny: binaries and sensor config, downloaded by thorny/deploy/startup.sh under exactly these names
+  build-thorny:
+    needs: ci
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: thorny
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: thorny/go.mod
+          cache-dependency-path: thorny/go.sum
+
+      - name: Build
+        run: make release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thorny
+          path: |
+            thorny/dist/thorny-linux-amd64
+            thorny/dist/thorny-linux-arm64
+            thorny/dist/aws-config.yaml
+          if-no-files-found: error
+
+  # analyser: source tarball, install script, config template and zdns
+  build-analyser:
+    needs: ci
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package
+        run: |
+          mkdir -p stage dist
+          # tracked files only; entries marked export-ignore in analyser/.gitattributes are left out
+          git archive --format=tar HEAD analyser | tar -x -C stage
+          # the version comes from the tag (v0.2.0-rc.1 -> 0.2.0-rc.1, pip normalises it to 0.2.0rc1)
+          sed -i "s/^version = .*/version = \"${TAG#v}\"/" stage/analyser/pyproject.toml
+          grep -q "^version = \"${TAG#v}\"" stage/analyser/pyproject.toml
+          tar -czf dist/analyser.tar.gz -C stage/analyser .
+          # install script with this tag as its default version
+          sed "s/__VERSION__/$TAG/" analyser/deploy/install-analyser.sh > dist/install-analyser.sh
+          grep -q "^DEFAULT_VERSION=\"$TAG\"" dist/install-analyser.sh
+          cp analyser/config.example.yaml dist/analyser-config.example.yaml
+
+      - name: Fetch zdns ${{ env.ZDNS_VERSION }}
+        run: git clone --quiet --depth 1 --branch "$ZDNS_VERSION" https://github.com/zmap/zdns.git zdns-src
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: zdns-src/go.mod
+          cache: false
+
+      - name: Build zdns
+        working-directory: zdns-src
+        run: |
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "../dist/zdns-linux-$arch" .
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: analyser
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: [build-thorny, build-analyser]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the release and upload assets
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish release
+        run: |
+          (cd dist && sha256sum -- * > SHA256SUMS)   # install scripts verify their downloads against it
+          ls -l dist
+          flags=()
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || flags+=(--prerelease)
+          base="https://github.com/$GH_REPO/releases/download/$TAG"
+          cat > notes.md <<EOF
+          | Component | Assets | Install |
+          |---|---|---|
+          | thorny | \`thorny-linux-amd64\`, \`thorny-linux-arm64\`, \`aws-config.yaml\` | sensors load them at boot: set \`thorny_version = "$TAG"\` (Terraform) or \`THORNY_VERSION=$TAG\` |
+          | analyser | \`analyser.tar.gz\`, \`zdns-linux-amd64\`, \`zdns-linux-arm64\` | \`curl -fLO $base/analyser-config.example.yaml\` and \`curl -fLO $base/install-analyser.sh\`, then \`sudo bash install-analyser.sh --config config.yaml --dir /opt/cthorny-analyser\` |
+
+          Documentation: https://eliasheithecker.github.io/cthorny/administration/
+          EOF
+          gh release create "$TAG" dist/* --title "$TAG" --notes-file notes.md --generate-notes "${flags[@]}"

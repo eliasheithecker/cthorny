@@ -1,12 +1,12 @@
 # Deploying thorny
 
-This page describes what all deployment methods have in common: the bootstrap chain, checking whether a sensor is running, and handling secrets. The three methods themselves are described on the subpages:
+This page describes what all deployment methods have in common: the bootstrap chain, checking whether a sensor is running, and handling secrets. The methods themselves are described on the subpages:
 
-- [Local](local.md): one sensor in Docker, with S3Mock and a fake metadata service
+- [Local test](../../developer/thorny-local.md) (Developer): one sensor in Docker, with S3Mock and a fake metadata service
 - [AWS Spot (CLI)](aws-spot-cli.md): one instance by hand, without Terraform
 - [AWS Spot one-time (Terraform)](aws-spot-terraform.md): many instances in many regions
 
-Both AWS methods require a [release](../release.md) for the desired Git tag beforehand.
+Both AWS methods require a [release](../../developer/release.md) for the desired Git tag beforehand.
 
 ## Bootstrap chain {#bootstrap-chain}
 
@@ -34,7 +34,7 @@ The user data is `userData.sh.tpl` with the values filled in. `startup.sh` recei
 | 6 | Provider | `aws` |
 | 7 | Region, the AZ on AWS | `eu-central-1a` |
 
-What `startup.sh` then does in detail is described under [Deploy scripts → Startup](../../architecture/thorny/scripts/start.md).
+What `startup.sh` then does in detail is described under [Deploy scripts → Startup](../../developer/architecture/thorny/scripts/start.md).
 
 ## Checking whether a sensor is running {#verify}
 

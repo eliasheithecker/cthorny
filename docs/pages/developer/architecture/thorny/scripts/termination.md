@@ -56,5 +56,5 @@ So if `termination.txt` is missing in the bucket, the lifecycle ended without a 
 
 Without a real interruption, the same path (spot-watch → teardown) can be checked like this:
 
-- **locally:** create a file `spot/instance-action` in the fake metadata service, see [Local](../../../deployment/thorny/local.md#testing)
-- **on AWS:** start spot-watch with a fake `IMDS_URL` that serves a warning, see [AWS Spot (CLI)](../../../deployment/thorny/aws-spot-cli.md#test-teardown)
+- **locally:** create a file `spot/instance-action` in the fake metadata service, see [Local](../../../thorny-local.md#testing)
+- **on AWS:** start spot-watch with a fake `IMDS_URL` that serves a warning, see [AWS Spot (CLI)](../../../../administration/thorny/aws-spot-cli.md#test-teardown)
