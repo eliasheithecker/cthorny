@@ -77,7 +77,7 @@ analyse:
 
 cleanup:
   # true = Working dir nach dem Lauf nicht löschen, Zwischenergebnisse werden beim nächsten Lauf weiterverwendet
-  skip: true
+  skip: false
 
 spark:
   master: "local[*]"
