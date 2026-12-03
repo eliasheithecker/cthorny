@@ -11,8 +11,8 @@ use Viewer\View\Icon;
 ?>
 <header class="site-header">
     <div class="container site-header-inner">
-        <a class="brand" href="?" title="Scanner Quartett – latest results">
-            <img src="assets/cthorny-icon-no-background.svg" alt="" width="40" height="40">
+        <a class="brand" href="/" title="Scanner Quartett – latest results">
+            <img src="/assets/cthorny-icon-no-background.svg" alt="" width="40" height="40">
             <span class="brand-name">cthorny</span>
             <span class="brand-app">Scanner Quartett</span>
         </a>

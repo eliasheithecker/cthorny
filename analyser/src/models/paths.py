@@ -38,5 +38,5 @@ class WorkingFiles(StrEnum):
     DAILY_RESULT_JSON = "results/daily_result.json"
     # aggregate-Workflow
     AGGREGATE_S3_RESULTS_DIR = "aggregate/s3_results"  # Spiegel von results/ im Bucket
-    AGGREGATED_RESULT_JSON = "results/aggregated.json"
+    AGGREGATED_RESULTS_DIR = "results/aggregated"  # <window>.json je Fenster + metadata.json
 

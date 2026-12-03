@@ -48,6 +48,10 @@
   --win-bg: light-dark(#0e7c8614, #3fc1c914);
   --win-num: light-dark(#0b5f66, #8fdde2);
   --win-missing: light-dark(#bfe0e3, #1f4a4e);
+  /* timeline chart: connections stacked (validated with the dataviz palette checks in both modes);
+     scanner groups use the type colours */
+  --chart-full: light-dark(#0095a3, #1fa9b5);
+  --chart-half: light-dark(#c2770a, #c2882e);
 
   /* states */
   --warning: light-dark(#a66300, #f0b45c);

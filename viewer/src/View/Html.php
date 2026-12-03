@@ -11,11 +11,21 @@ final class Html
         return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
-    /** Link auf die aktuelle Seite mit geänderten Query-Parametern; null entfernt einen Parameter. */
+    /**
+     * Link auf die Seite mit geänderten Parametern; null entfernt einen Parameter.
+     * Tag und Fenster bilden den Pfad (/2026-11-30/last_31d), alles andere die Query (?sort=…&type=…).
+     * Ohne Tag geht der Link auf / (mit Fenster als Query), das auf den jüngsten Tag weiterleitet.
+     */
     public static function url(array $current, array $overrides): string
     {
-        $query = array_filter(array_merge($current, $overrides), fn ($v) => $v !== null && $v !== '');
-        return '?' . http_build_query($query);
+        $query = array_merge($current, $overrides);
+        $path = '/';
+        if (($query['date'] ?? null) !== null) {
+            $path .= $query['date'] . '/' . ($query['window'] ?? 'all');
+            unset($query['date'], $query['window']);
+        }
+        $query = array_filter($query, fn ($v) => $v !== null && $v !== '');
+        return $path . ($query === [] ? '' : '?' . http_build_query($query));
     }
 
     public static function number(int $n): string

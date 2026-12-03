@@ -142,23 +142,89 @@
 
 /* ==================================================================== Day track */
 
-/* bar, day number and month label per day; scrolls when there are many days.
-   No gap between days, so the window band is continuous; the bars keep a 1px gap. */
+/* chart, bar, day number and month label per day; scrolls horizontally (365 days).
+   No gap between days, so the window band is continuous; the bars keep a 1px gap.
+   The chart (TimelineChart) lies over the upper part of the day columns and lines up with them:
+   the cell width must match TimelineChart::CELL, --chart-height TimelineChart::HEIGHT. */
 .track {
+  --chart-height: 96px;
+  position: relative;
   display: flex;
   margin-bottom: 0.4rem;
   padding-bottom: 1.1rem;   /* room for month names */
   overflow-x: auto;
   scrollbar-width: thin;
 
+  .chart {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    overflow: visible;
+    pointer-events: none;   /* clicks go to the day columns underneath */
+  }
+
+  /* recessive horizontal grid: hairline, solid */
+  .grid {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+
+  /* connections, stacked: light wash, solid line and a dot per day */
+  .conn-half {
+    fill: var(--chart-half);
+    fill-opacity: 0.18;
+  }
+
+  .conn-full {
+    fill: var(--chart-full);
+    fill-opacity: 0.18;
+  }
+
+  .conn-half-line,
+  .conn-full-line,
+  .groups-line {
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .conn-half-line { stroke: var(--chart-half); }
+  .conn-full-line { stroke: var(--chart-full); }
+  .conn-half-dot { fill: var(--chart-half); }
+  .conn-full-dot { fill: var(--chart-full); }
+
+  /* scanner groups: plain line per type, colour from the type-* class */
+  .groups {
+    .groups-line { stroke: var(--type); }
+    circle { fill: var(--type); }
+  }
+
   .day {
     position: relative;
     display: flex;
-    flex: 1 0 21px;   /* wide enough for two-digit day numbers */
+    flex: 0 0 21px;   /* fixed, wide enough for two-digit day numbers */
     flex-direction: column;
     justify-content: flex-end;
-    height: 52px;
+    height: calc(52px + var(--chart-height));
     text-decoration: none;
+  }
+
+  /* hover and selected day: thin vertical rule through the chart */
+  a.day:hover::before,
+  .selected::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: var(--chart-height);
+    border-left: 1px solid var(--bar-hover);
+  }
+
+  .selected::before {
+    border-left-color: var(--accent);
   }
 
   .day + .day .bar {
@@ -248,9 +314,9 @@
   }
 
   /* new year: clear divider and bold year */
+  /* no margin here, the columns must stay aligned with the chart */
   .year-start {
-    margin-left: 4px;
-    box-shadow: -3px 0 0 -1px var(--accent);
+    box-shadow: inset 2px 0 0 0 var(--accent);
 
     .month {
       border-left-color: var(--accent);
@@ -265,6 +331,93 @@
 }
 
 .swatch.sel { background: var(--accent); }
+.swatch.conn-full { background: var(--chart-full); }
+.swatch.conn-half { background: var(--chart-half); }
+
+.line-key {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  margin-right: 0.3rem;
+  border-radius: 1px;
+  background: var(--type);
+  vertical-align: 3px;
+}
+
+.track-note {
+  margin: 0 0 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
 .swatch.win { background: var(--win); }
 .swatch.avail { background: var(--bar); }
 .swatch.none { background: var(--bar-missing); }
+
+/* ==================================================================== Chart tooltip */
+
+/* floating box next to the pointer, like Grafana: date, connections and groups per type */
+.chart-tip {
+  position: fixed;
+  z-index: 50;
+  min-width: 12rem;
+  padding: 0.45rem 0.6rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--raised);
+  box-shadow: 0 6px 20px #0000002e;
+  font-size: 0.75rem;
+  pointer-events: none;
+
+  &[hidden] {
+    display: none;
+  }
+
+  .tip-date {
+    margin-bottom: 0.3rem;
+    font-weight: bold;
+
+    span {
+      font-weight: normal;
+      color: var(--muted);
+    }
+  }
+
+  .tip-empty {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  td {
+    padding: 0.05rem 0;
+    white-space: nowrap;
+  }
+
+  td + td {
+    padding-left: 1rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* totals as section heads, the parts indented below them */
+  .sum td {
+    padding-top: 0.25rem;
+    font-weight: bold;
+  }
+
+  tr:not(.sum) td:first-child {
+    padding-left: 0.5rem;
+  }
+
+  .zero {
+    color: var(--muted);
+  }
+
+  .active td {
+    font-weight: bold;
+  }
+}

@@ -1,5 +1,6 @@
 """
-Führt Tagesdateien (DailyResult als JSON-dict) zu den Zeitfenstern eines AggregatedResult zusammen.
+Führt Tagesdateien (DailyResult als JSON-dict) zu den Zeitfenstern zusammen und sammelt die Kennzahlen je Tag
+für metadata.json.
 
 Reines Python auf dicts: Jede Tagesdatei wird genau einmal gelesen, in "Fensterform" gebracht
 (first_seen = last_seen = Tag, days_seen = 1) und in alle Fenster gemischt, die den Tag enthalten.
@@ -9,6 +10,7 @@ Die Zusammenführungsregeln stehen in models/aggregated.py.
 
 import datetime as dt
 import logging
+from collections import Counter
 from dataclasses import fields
 from pathlib import Path
 from typing import Any
@@ -16,6 +18,7 @@ from typing import Any
 from models import (
     APPLICATION_LEVELS,
     WINDOW_DAYS,
+    WINDOW_NAMES,
     Coverage,
     DailyTraffic,
     SCHEMA_VERSION,
@@ -24,8 +27,8 @@ from models import (
     TransportLevel,
     Window,
     WindowActor,
+    WindowName,
     WindowScannerInstance,
-    Windows,
     WindowSensor,
 )
 from utils import group_sort_key, read_json
@@ -41,6 +44,8 @@ ACTOR_LATEST = ("editorial_suffix", "editorial_type")
 INSTANCE_LATEST = ("hostname", "dns_status", "fcrdns_valid", "isc_id")
 
 Entry = dict[str, Any]
+# Tag -> (connections_total, connections_half_open, Gruppen je Typ)
+DayMetadata = tuple[int, int, Counter[str]]
 
 
 class WindowAccumulator:
@@ -50,7 +55,7 @@ class WindowAccumulator:
         self.start = start
         self.end = end
         self.days_included = 0
-        self.days_missing: list[dt.date] = []
+        self.days_missing = 0
         self.sensors: dict[str, Entry] = {}  # ipv4
         self.actors: dict[tuple[str, str], Entry] = {}  # (id_source, id)
 
@@ -59,7 +64,7 @@ class WindowAccumulator:
         self.merge(sensors, actors)
 
     def add_missing_day(self, day: dt.date) -> None:
-        self.days_missing.append(day)
+        self.days_missing += 1
 
     def merge(self, sensors: list[Entry], actors: list[Entry]) -> None:
         """Sensoren und Akteure in Fensterform einmischen; die Eingaben werden nicht verändert."""
@@ -141,7 +146,7 @@ class WindowAccumulator:
             coverage=Coverage(
                 days_expected=(self.end - self.start).days + 1,
                 days_included=self.days_included,
-                days_missing=sorted(self.days_missing),
+                days_missing=self.days_missing,
             ),
             sensors=[_to_sensor(self.sensors[k]) for k in sorted(self.sensors)],
             actors=[_to_actor(self.actors[k]) for k in sorted(self.actors, key=lambda k: group_sort_key(*k))],
@@ -210,7 +215,7 @@ def daily_to_window_form(day: dt.date, daily: Entry) -> tuple[list[Entry], list[
 
 
 def window_to_window_form(window: Entry) -> tuple[list[Entry], list[Entry]]:
-    """Fenster aus einem gelesenen AggregatedResult: Datumsangaben wieder in date umwandeln."""
+    """Fenster aus einer gelesenen <window>.json: Datumsangaben wieder in date umwandeln."""
     for actor in window["actors"]:
         _parse_seen(actor)
         for inst in actor["instances"]:
@@ -223,12 +228,33 @@ def _parse_seen(entry: Entry) -> None:
     entry["last_seen"] = dt.date.fromisoformat(entry["last_seen"])
 
 
-def aggregate_windows(as_of: dt.date, daily_files: dict[dt.date, Path], previous: Entry | None) -> Windows:
+def day_metadata(daily: Entry) -> DayMetadata:
+    """Kennzahlen eines Tages: Verbindungen an allen Sensoren und Gruppen je Typ (editorial_type, sonst id_source)."""
+    return (
+        sum(s["connections_total"] for s in daily["sensors"]),
+        sum(s["connections_half_open"] for s in daily["sensors"]),
+        Counter(a["editorial_type"] or a["id_source"] for a in daily["actors"]),
+    )
+
+
+def build_metadata(metadata_days: dict[dt.date, DayMetadata]) -> tuple[list[str], dict[dt.date, list]]:
+    """Tupel-Form für metadata.json: sortierte Typen und je Tag [total, half_open, [Gruppen je Typ]]."""
+    types = sorted({t for _, _, by_type in metadata_days.values() for t in by_type})
+    days = {
+        day: [total, half_open, [by_type.get(t, 0) for t in types]]
+        for day, (total, half_open, by_type) in sorted(metadata_days.items())
+    }
+    return types, days
+
+
+def aggregate_windows(
+    as_of: dt.date, daily_files: dict[dt.date, Path], previous: Entry | None
+) -> tuple[dict[WindowName, Window], dict[dt.date, DayMetadata]]:
     """
-    Berechnet alle Fenster für as_of.
+    Berechnet alle Fenster für as_of und die Kennzahlen je Tag des last_365d-Fensters.
 
     daily_files: vorhandene Tagesdateien (Tag -> Pfad), höchstens MAX_WINDOW_DAYS Tage bis as_of
-    previous:    gelesenes AggregatedResult des Vortags oder None; dessen all-Fenster wird fortgeschrieben,
+    previous:    gelesene all.json des Vortags oder None; dieses Fenster wird fortgeschrieben,
                  ohne es wird all aus daily_files neu aufgebaut
     """
     fixed = {
@@ -237,13 +263,13 @@ def aggregate_windows(as_of: dt.date, daily_files: dict[dt.date, Path], previous
     }
 
     if previous is not None:
-        prev_all = previous["windows"]["all"]
+        prev_all = previous
         prev_end = dt.date.fromisoformat(prev_all["end"])
         if prev_end >= as_of:
             raise ValueError(f"Vorheriges Aggregat reicht bis {prev_end}, kann nicht bis {as_of} fortgeschrieben werden")
         all_acc = WindowAccumulator(dt.date.fromisoformat(prev_all["start"]), as_of)
         all_acc.days_included = prev_all["coverage"]["days_included"]
-        all_acc.days_missing = [dt.date.fromisoformat(d) for d in prev_all["coverage"]["days_missing"]]
+        all_acc.days_missing = prev_all["coverage"]["days_missing"]
         all_acc.merge(*window_to_window_form(prev_all))
         all_from = prev_end + dt.timedelta(days=1)
         log.info("all: schreibe Aggregat bis %s fort (Start %s)", prev_end, all_acc.start)
@@ -253,6 +279,9 @@ def aggregate_windows(as_of: dt.date, daily_files: dict[dt.date, Path], previous
         all_from = min(daily_files)
         all_acc = WindowAccumulator(all_from, as_of)
         log.warning("all: kein vorheriges Aggregat, baue aus %d Tagesdateien ab %s neu auf", len(daily_files), all_from)
+
+    metadata_start = fixed["last_365d"].start
+    metadata_days: dict[dt.date, DayMetadata] = {}
 
     first_day = min(all_from, *(acc.start for acc in fixed.values()))
     day = first_day
@@ -268,6 +297,8 @@ def aggregate_windows(as_of: dt.date, daily_files: dict[dt.date, Path], previous
         if daily is not None:
             if daily["date"] != day.isoformat():
                 raise ValueError(f"{daily_files[day]} enthält den Tag {daily['date']}, erwartet {day}")
+            if day >= metadata_start:
+                metadata_days[day] = day_metadata(daily)
             sensors, actors = daily_to_window_form(day, daily)
             for acc in targets:
                 acc.add_day(sensors, actors)
@@ -282,9 +313,5 @@ def aggregate_windows(as_of: dt.date, daily_files: dict[dt.date, Path], previous
             name, acc.start, acc.end, acc.days_included, (acc.end - acc.start).days + 1,
             len(acc.actors), len(acc.sensors),
         )
-    return Windows(
-        last_7d=fixed["last_7d"].to_window(),
-        last_31d=fixed["last_31d"].to_window(),
-        last_365d=fixed["last_365d"].to_window(),
-        all=all_acc.to_window(),
-    )
+    accumulators = {**fixed, "all": all_acc}
+    return {name: accumulators[name].to_window() for name in WINDOW_NAMES}, metadata_days

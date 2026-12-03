@@ -1,11 +1,14 @@
 from .aggregated import (
     MAX_WINDOW_DAYS,
+    METADATA_COLUMNS,
     WINDOW_DAYS,
-    AggregatedResult,
+    WINDOW_NAMES,
+    AggregatedMetadata,
     Coverage,
     Window,
     WindowActor,
-    Windows,
+    WindowName,
+    WindowResult,
     WindowScannerInstance,
     WindowSensor,
 )

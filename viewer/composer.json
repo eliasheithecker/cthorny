@@ -1,11 +1,12 @@
 {
     "name": "cthorny/viewer",
-    "description": "Scanner-Quartett: Webansicht der aggregierten Analyser-Ergebnisse",
+    "description": "Scanner-Quartett: Webansicht der aggregierten Analyser-Ergebnisse aus dem S3-Bucket",
     "type": "project",
     "license": "MIT",
     "require": {
         "php": ">=8.2",
-        "ext-json": "*"
+        "ext-json": "*",
+        "aws/aws-sdk-php": "^3.300"
     },
     "autoload": {
         "psr-4": {

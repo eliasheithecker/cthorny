@@ -6,14 +6,11 @@ namespace Viewer\Model;
 
 use DateTimeImmutable;
 
-/** Ergebnis eines Zeitfensters. */
+/** Ergebnis eines Zeitfensters (die Fenster-Felder einer <window>.json). */
 final readonly class Window
 {
     /** Alle bekannten Fenster in Anzeigereihenfolge; rollierende Fenster zuerst, dann all. */
     public const NAMES = ['last_7d', 'last_31d', 'last_365d', 'all'];
-
-    /** Fenster, die jede aggregierte Datei enthalten muss; last_365d ist optional (ältere Dateien). */
-    public const REQUIRED = ['last_7d', 'last_31d', 'all'];
 
     /**
      * @param list<WindowSensor> $sensors
@@ -39,9 +36,9 @@ final readonly class Window
         );
     }
 
-    /** Anzahl verschiedener Sensor-IPs; ein Sensor kann mehrere Descriptoren haben. */
+    /** Anzahl der Sensoren; ein Eintrag pro Sensor-IP. */
     public function sensorIpCount(): int
     {
-        return count(array_unique(array_map(fn (WindowSensor $s) => $s->ipv4, $this->sensors)));
+        return count($this->sensors);
     }
 }

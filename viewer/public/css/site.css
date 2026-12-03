@@ -265,3 +265,31 @@
   height: 1.1rem;
   fill: currentColor;
 }
+
+/* ==================================================================== States */
+
+/* graphic instead of the cards: no data, page not found (404), internal error */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 2.5rem auto 3rem;
+  text-align: center;
+
+  img {
+    max-width: min(100%, 26rem);
+    height: auto;
+  }
+
+  .state-detail {
+    max-width: 36rem;
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  a {
+    color: var(--accent);
+  }
+}

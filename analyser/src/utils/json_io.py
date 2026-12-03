@@ -22,12 +22,18 @@ def to_jsonable(obj: Any) -> Any:
     return obj
 
 
-def write_json(obj: Any, path: Path) -> None:
-    """Schreibt obj (auch Dataclasses) als JSON; erst in eine .part-Datei, damit ein Abbruch keine halbe Datei hinterlässt."""
+def write_json(obj: Any, path: Path, compact: bool = False) -> None:
+    """Schreibt obj (auch Dataclasses) als JSON; erst in eine .part-Datei, damit ein Abbruch keine halbe Datei hinterlässt.
+
+    compact: ohne Einrückung und Leerzeichen (z. B. für metadata.json), sonst mit indent=2.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     part_file = path.with_name(path.name + ".part")
     with part_file.open("w", encoding="utf-8") as f:
-        json.dump(to_jsonable(obj), f, ensure_ascii=False, indent=2)
+        if compact:
+            json.dump(to_jsonable(obj), f, ensure_ascii=False, separators=(",", ":"))
+        else:
+            json.dump(to_jsonable(obj), f, ensure_ascii=False, indent=2)
     part_file.replace(path)
 
 

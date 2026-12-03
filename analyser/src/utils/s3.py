@@ -10,7 +10,9 @@ S3_PROFILE: str | None = "uni"
 # Ordner im Bucket für die Ergebnisse (daily und aggregated)
 RESULTS_PREFIX = "results"
 DAILY_RESULT_KIND, DAILY_RESULT_FILE = "daily", "daily_result.json"
-AGGREGATED_RESULT_KIND, AGGREGATED_RESULT_FILE = "aggregated", "aggregated.json"
+AGGREGATED_RESULT_KIND = "aggregated"
+# Dateien unter aggregated/: je Fenster <window>.json, dazu metadata.json
+METADATA_FILE = "metadata.json"
 
 
 def date_partition(d: date) -> str:
@@ -26,6 +28,16 @@ def s3_uri(*parts: str) -> str:
 def results_key(d: date, kind: str, filename: str) -> str:
     """Pfad unterhalb von results/, z. B. year=2026/month=11/day=16/daily/daily_result.json"""
     return f"{date_partition(d)}/{kind}/{filename}"
+
+
+def window_file(name: str) -> str:
+    """Dateiname eines Fensters unter aggregated/, z. B. last_7d.json"""
+    return f"{name}.json"
+
+
+def results_prefix_uri(d: date, kind: str) -> str:
+    """Ordner der Ergebnisse eines Tages, z. B. s3://msc-juri/results/year=2026/month=11/day=16/aggregated/"""
+    return s3_uri(RESULTS_PREFIX, date_partition(d), kind) + "/"
 
 
 def results_uri(d: date, kind: str, filename: str) -> str:

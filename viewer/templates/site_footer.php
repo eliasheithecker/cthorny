@@ -13,8 +13,8 @@ use Viewer\View\Icon;
     <div class="container">
         <div class="footer-main">
             <a class="footer-logo" href="<?= $e(Config::DOCS_URL) ?>">
-                <img class="only-light" src="assets/cthorny-logo-light.svg" alt="cthorny">
-                <img class="only-dark" src="assets/cthorny-logo-dark.svg" alt="cthorny">
+                <img class="only-light" src="/assets/cthorny-logo-light.svg" alt="cthorny">
+                <img class="only-dark" src="/assets/cthorny-logo-dark.svg" alt="cthorny">
             </a>
             <div class="footer-columns">
                 <div class="footer-column">

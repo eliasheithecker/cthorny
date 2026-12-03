@@ -2,7 +2,6 @@ import datetime as dt
 import logging
 
 from utils import (
-    AGGREGATED_RESULT_FILE,
     AGGREGATED_RESULT_KIND,
     DAILY_RESULT_FILE,
     DAILY_RESULT_KIND,
@@ -12,6 +11,7 @@ from utils import (
     results_key,
     run_aws_s3,
     s3_uri,
+    window_file,
 )
 from models import MAX_WINDOW_DAYS
 from models.paths import WorkingFiles
@@ -21,9 +21,9 @@ log = logging.getLogger(__name__)
 
 def download_daily_results(ctx: Context) -> None:
     """Lädt per aws s3 sync die Tagesdateien der letzten MAX_WINDOW_DAYS Tage (längstes festes Fenster) bis as_of
-    und das Aggregat des Vortags nach aggregate/s3_results/ (Layout wie unter results/ im Bucket).
+    und das all-Fenster des Vortags (aggregated/all.json) nach aggregate/s3_results/ (Layout wie unter results/ im Bucket).
 
-    Fehlende Tage sind erlaubt und landen später in coverage.days_missing.
+    Fehlende Tage sind erlaubt und werden später in coverage.days_missing gezählt.
     """
     results_dir = ctx.workingPathOf(WorkingFiles.AGGREGATE_S3_RESULTS_DIR)
     results_dir.mkdir(parents=True, exist_ok=True)
@@ -40,7 +40,7 @@ def download_daily_results(ctx: Context) -> None:
 
     includes = [
         *(results_key(d, DAILY_RESULT_KIND, DAILY_RESULT_FILE) for d in days),
-        results_key(previous_day, AGGREGATED_RESULT_KIND, AGGREGATED_RESULT_FILE),
+        results_key(previous_day, AGGREGATED_RESULT_KIND, window_file("all")),
     ]
     run_aws_s3(
         "sync", f"{s3_uri(RESULTS_PREFIX)}/", str(results_dir),
@@ -49,7 +49,7 @@ def download_daily_results(ctx: Context) -> None:
     )
 
     daily = sum(1 for d in days if (results_dir / results_key(d, DAILY_RESULT_KIND, DAILY_RESULT_FILE)).is_file())
-    has_previous = (results_dir / results_key(previous_day, AGGREGATED_RESULT_KIND, AGGREGATED_RESULT_FILE)).is_file()
+    has_previous = (results_dir / results_key(previous_day, AGGREGATED_RESULT_KIND, window_file("all"))).is_file()
     log.info("In %s: %d von %d Tagesdateien, Vortags-Aggregat %s",
              results_dir, daily, len(days), "vorhanden" if has_previous else "fehlt")
 
