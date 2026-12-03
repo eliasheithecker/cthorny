@@ -1,4 +1,6 @@
 vendor/
+# Konfiguration mit Zugangsdaten (Vorlage: config.example.yaml)
+config.yaml
 data/
 # Cache der Dateien aus dem S3-Bucket (make clear-cache)
 .cache/

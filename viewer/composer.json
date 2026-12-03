@@ -6,7 +6,8 @@
     "require": {
         "php": ">=8.2",
         "ext-json": "*",
-        "aws/aws-sdk-php": "^3.300"
+        "aws/aws-sdk-php": "^3.300",
+        "symfony/yaml": "^7.0"
     },
     "autoload": {
         "psr-4": {

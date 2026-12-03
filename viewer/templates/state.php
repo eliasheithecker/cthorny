@@ -9,6 +9,7 @@
  * @var ?string $error Fehler-ID
  */
 
+use Viewer\Model\Window;
 use Viewer\View\Html;
 
 [$file, $alt] = match ($state) {
@@ -23,7 +24,7 @@ use Viewer\View\Html;
 
     <?php if ($state === 'no-data'): ?>
         <p class="state-detail">
-            No results for <strong><?= $e($query['date']) ?></strong> in the <strong><?= $e(strtolower(WINDOW_LABELS[$query['window']])) ?></strong> window.
+            No results for <strong><?= $e($query['date']) ?></strong> in the <strong><?= $e(strtolower(Window::LABELS[$query['window']])) ?></strong> window.
             Pick another day in the timeline or <a href="<?= $e(Html::url($query, ['date' => null])) ?>">show the latest results</a>.
         </p>
     <?php elseif ($state === 'not-found'): ?>

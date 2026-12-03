@@ -34,7 +34,6 @@ final readonly class Timeline
         public array $days,
         public ?string $prev, // vorheriger Tag mit Daten im Zeitstrahl
         public ?string $next, // nächster Tag mit Daten im Zeitstrahl
-        public string $first, // erster Tag des Zeitstrahls
         public string $latest, // jüngster Stichtag mit Ergebnissen
         public bool $selectedVisible, // gewählter Stichtag liegt im Zeitstrahl
         public ?string $type, // Typfilter der Gruppen-Linien, null = alle
@@ -54,7 +53,7 @@ final readonly class Timeline
         $available = [];
         foreach (new DatePeriod($start, new DateInterval('P1D'), $today->modify('+1 day')) as $day) {
             $d = $day->format('Y-m-d');
-            $first = $days === [];
+            $isFirst = $days === [];
             $monthStart = $day->format('j') === '1';
             $connections = $meta->connections($d);
             if ($connections !== null) {
@@ -68,10 +67,10 @@ final readonly class Timeline
                 'inWindow' => $window !== null && $d >= $windowStart && $d <= $windowEnd,
                 'selected' => $d === $asOf,
                 // Jahr nur am Anfang und im Januar, sonst nur der Monat
-                'month' => $first || $monthStart
-                    ? $day->format($first || $day->format('n') === '1' ? 'M Y' : 'M')
+                'month' => $isFirst || $monthStart
+                    ? $day->format($isFirst || $day->format('n') === '1' ? 'M Y' : 'M')
                     : null,
-                'yearStart' => !$first && $day->format('z') === '0',
+                'yearStart' => !$isFirst && $day->format('z') === '0',
                 'total' => $connections['total'] ?? null,
                 'halfOpen' => $connections['halfOpen'] ?? null,
                 'groups' => $meta->groups($d, $type),
@@ -87,7 +86,6 @@ final readonly class Timeline
             days: $days,
             prev: $before === [] ? null : $before[array_key_last($before)],
             next: $after === [] ? null : $after[array_key_first($after)],
-            first: $first,
             latest: $meta->asOf->format('Y-m-d'),
             selectedVisible: $asOf >= $first && $asOf <= $today->format('Y-m-d'),
             type: $type,

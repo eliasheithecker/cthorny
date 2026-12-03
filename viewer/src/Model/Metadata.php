@@ -64,11 +64,6 @@ final readonly class Metadata
         };
     }
 
-    public function has(string $date): bool
-    {
-        return isset($this->days[$date]);
-    }
-
     /** @return array{total: int, halfOpen: int}|null */
     public function connections(string $date): ?array
     {

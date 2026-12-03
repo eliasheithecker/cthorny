@@ -12,6 +12,14 @@ final readonly class Window
     /** Alle bekannten Fenster in Anzeigereihenfolge; rollierende Fenster zuerst, dann all. */
     public const NAMES = ['last_7d', 'last_31d', 'last_365d', 'all'];
 
+    /** Anzeigenamen der Fenster */
+    public const LABELS = [
+        'last_7d' => '7 days',
+        'last_31d' => '31 days',
+        'last_365d' => '365 days',
+        'all' => 'All time',
+    ];
+
     /**
      * @param list<WindowSensor> $sensors
      * @param list<WindowActor> $actors

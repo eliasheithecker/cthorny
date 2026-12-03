@@ -40,13 +40,16 @@ final readonly class FileCache
 
     private function put(string $path, string $content): void
     {
+        // Ohne beschreibbaren Cache wird trotzdem ausgeliefert, nur jedes Mal neu aus dem Bucket geladen
         if (!is_dir($this->dir) && !@mkdir($this->dir, 0775, true) && !is_dir($this->dir)) {
-            return; // ohne beschreibbaren Cache trotzdem ausliefern
+            error_log("[viewer] cache: Verzeichnis {$this->dir} kann nicht angelegt werden");
+            return;
         }
         // erst in eine temporäre Datei, damit parallele Aufrufe nie eine halbe Datei lesen
         $tmp = $path . '.' . bin2hex(random_bytes(4)) . '.part';
-        if (@file_put_contents($tmp, $content) !== false) {
-            @rename($tmp, $path);
+        if (@file_put_contents($tmp, $content) === false || !@rename($tmp, $path)) {
+            @unlink($tmp);
+            error_log("[viewer] cache: $path kann nicht geschrieben werden");
         }
     }
 

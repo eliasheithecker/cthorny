@@ -5,89 +5,84 @@ declare(strict_types=1);
 namespace Viewer;
 
 use Aws\S3\S3Client;
+use RuntimeException;
+use Symfony\Component\Yaml\Yaml;
 use Viewer\Source\FileCache;
 use Viewer\Source\S3Source;
 
-/** Konfiguration über Umgebungsvariablen. */
+/**
+ * Konfiguration aus config.yaml (Vorlage: config.example.yaml); Pfad über VIEWER_CONFIG änderbar.
+ * Endpunkt, Region, Bucket und Zugangsdaten stehen ausschließlich dort, es wird kein AWS-Profil gelesen.
+ */
 final class Config
 {
-    public const DEFAULT_BUCKET = 'thorny-data';
-    public const DEFAULT_PREFIX = 'results';
-    /** Region, wenn weder VIEWER_S3_REGION noch das Profil eine angeben (wie die aws CLI für S3) */
-    public const FALLBACK_REGION = 'us-east-1';
-
-    /** Gültigkeit der zwischengespeicherten Dateien aus dem Bucket */
-    public const CACHE_TTL = 86400;
-    /** Gültigkeit des zuletzt gefundenen Stichtags; danach wird erneut im Bucket gesucht */
-    public const LATEST_TTL = 3600;
+    public const DEFAULT_FILE = 'config.yaml';
 
     /** Links in Kopf- und Fußzeile (wie in den Docs) */
     public const DOCS_URL = 'https://eliasheithecker.github.io/cthorny/';
     public const REPO_URL = 'https://github.com/eliasheithecker/cthorny';
 
-    /**
-     * Ergebnisse aus dem S3-Bucket des Analysers:
-     *   VIEWER_S3_BUCKET    Bucket (Standard thorny-data)
-     *   VIEWER_S3_PREFIX    Ordner der Ergebnisse im Bucket (Standard results)
-     *   VIEWER_S3_PROFILE   AWS-Profil aus ~/.aws; leer = AWS_PROFILE bzw. default
-     *   VIEWER_S3_ENDPOINT  S3-Endpunkt; leer = endpoint_url des Profils, sonst AWS
-     *   VIEWER_S3_REGION    Region; leer = region des Profils, sonst us-east-1
-     *   VIEWER_CACHE_DIR    Ablage des Caches (Standard: <tmp>/cthorny-viewer)
-     * Wie die aws CLI liest der Viewer endpoint_url und region aus ~/.aws/config (bzw. AWS_CONFIG_FILE),
-     * die Zugangsdaten holt das SDK über das Profil.
-     */
+    /** @throws RuntimeException bei fehlender oder unvollständiger Konfiguration */
     public static function source(): S3Source
     {
-        $profile = self::env('VIEWER_S3_PROFILE');
-        $settings = self::profileSettings($profile ?? self::env('AWS_PROFILE') ?? 'default');
+        $config = self::load();
+        $s3 = $config['s3'] ?? [];
+        $cache = $config['cache'] ?? [];
 
         $options = [
             'version' => 'latest',
-            'region' => self::env('VIEWER_S3_REGION') ?? $settings['region'] ?? self::FALLBACK_REGION,
+            'region' => self::string($s3, 'region', 's3.region'),
+            'use_path_style_endpoint' => (bool) ($s3['path_style'] ?? false),
+            'credentials' => [
+                'key' => self::string($s3, 'access_key_id', 's3.access_key_id'),
+                'secret' => self::string($s3, 'secret_access_key', 's3.secret_access_key'),
+            ],
         ];
-        if ($profile !== null) {
-            $options['profile'] = $profile;
-        }
-        $endpoint = self::env('VIEWER_S3_ENDPOINT') ?? $settings['endpoint_url'] ?? null;
-        if ($endpoint !== null) {
-            // S3-kompatibler Speicher (z. B. Ceph RadosGW): Bucket im Pfad statt als Subdomain
+        $endpoint = trim((string) ($s3['endpoint'] ?? ''));
+        if ($endpoint !== '') {
+            if (filter_var($endpoint, FILTER_VALIDATE_URL) === false) {
+                throw new RuntimeException("s3.endpoint ist keine gültige URL: $endpoint");
+            }
             $options['endpoint'] = $endpoint;
-            $options['use_path_style_endpoint'] = true;
         }
 
         return new S3Source(
             client: new S3Client($options),
-            bucket: self::env('VIEWER_S3_BUCKET') ?? self::DEFAULT_BUCKET,
-            prefix: trim(self::env('VIEWER_S3_PREFIX') ?? self::DEFAULT_PREFIX, '/'),
-            cache: new FileCache(self::env('VIEWER_CACHE_DIR') ?? sys_get_temp_dir() . '/cthorny-viewer'),
-            cacheTtl: self::CACHE_TTL,
-            latestTtl: self::LATEST_TTL,
+            bucket: self::string($s3, 'bucket', 's3.bucket'),
+            prefix: trim((string) ($s3['prefix'] ?? 'results'), '/'),
+            cache: new FileCache(self::path((string) ($cache['dir'] ?? '.cache'))),
+            cacheTtl: (int) ($cache['ttl'] ?? 86400),
+            latestTtl: (int) ($cache['latest_ttl'] ?? 3600),
         );
     }
 
-    /**
-     * Einstellungen eines Profils aus der AWS-Konfigurationsdatei ([profile <name>] bzw. [default]);
-     * leer, wenn es Datei oder Profil nicht gibt.
-     *
-     * @return array<string, string>
-     */
-    private static function profileSettings(string $profile): array
+    /** @return array<string, mixed> */
+    private static function load(): array
     {
-        $file = self::env('AWS_CONFIG_FILE') ?? (self::env('HOME') ?? '') . '/.aws/config';
+        $file = self::path(getenv('VIEWER_CONFIG') ?: self::DEFAULT_FILE);
         if (!is_readable($file)) {
-            return [];
+            throw new RuntimeException("Konfiguration nicht gefunden: $file (Vorlage: config.example.yaml)");
         }
-        $ini = @parse_ini_file($file, true, INI_SCANNER_RAW) ?: [];
-        $section = $ini[$profile === 'default' ? 'default' : "profile $profile"] ?? $ini[$profile] ?? [];
-        return array_filter(
-            array_map(fn ($v) => is_string($v) ? trim($v) : '', $section),
-            fn (string $v) => $v !== '',
-        );
+        $config = Yaml::parseFile($file);
+        if (!is_array($config)) {
+            throw new RuntimeException("Konfiguration ist leer oder ungültig: $file");
+        }
+        return $config;
     }
 
-    private static function env(string $name): ?string
+    /** Pflichtfeld als nicht leerer String */
+    private static function string(array $section, string $key, string $name): string
     {
-        $value = getenv($name);
-        return $value === false || $value === '' ? null : $value;
+        $value = trim((string) ($section[$key] ?? ''));
+        if ($value === '') {
+            throw new RuntimeException("$name fehlt in der Konfiguration");
+        }
+        return $value;
+    }
+
+    /** Pfade relativ zu viewer/ auflösen */
+    private static function path(string $path): string
+    {
+        return str_starts_with($path, '/') ? $path : dirname(__DIR__) . '/' . $path;
     }
 }

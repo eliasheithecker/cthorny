@@ -23,7 +23,15 @@ final class Radar
         $point = fn (float $a, float $f) => [$c + $r * $f * cos($a), $c + $r * $f * sin($a)];
         $poly = fn (array $pts) => implode(' ', array_map(fn ($p) => sprintf('%.1f,%.1f', ...$p), $pts));
 
-        $out = sprintf('<svg class="radar" viewBox="0 0 %1$d %1$d" width="%1$d" height="%1$d" role="img">', $size);
+        $summary = implode(', ', array_map(
+            fn (string $p) => sprintf('%s %.2f', strtoupper($p), $protocols[$p]->score ?? 0.0),
+            $axes,
+        ));
+        $out = sprintf(
+            '<svg class="radar" viewBox="0 0 %1$d %1$d" width="%1$d" height="%1$d" role="img" aria-label="%2$s">',
+            $size,
+            Html::e("Protocol scores: $summary"),
+        );
 
         foreach (self::RINGS as $f) {
             $out .= sprintf('<polygon class="ring" points="%s"/>', $poly(array_map(fn ($a) => $point($a, $f), $angles)));

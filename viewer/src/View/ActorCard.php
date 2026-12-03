@@ -14,6 +14,8 @@ final readonly class ActorCard
     public const ISC_TYPE = 'ISC';
     public const UNKNOWN_TYPE = 'Unknown';
 
+    public const DEFAULT_SORT = 'score';
+
     public const SORTS = [
         'score' => 'Interaction',
         'connections' => 'Connections',

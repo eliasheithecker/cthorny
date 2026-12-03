@@ -173,12 +173,12 @@
 
   /* connections, stacked: light wash, solid line and a dot per day */
   .conn-half {
-    fill: var(--chart-half);
+    fill: var(--half);
     fill-opacity: 0.18;
   }
 
   .conn-full {
-    fill: var(--chart-full);
+    fill: var(--full);
     fill-opacity: 0.18;
   }
 
@@ -191,10 +191,10 @@
     stroke-linecap: round;
   }
 
-  .conn-half-line { stroke: var(--chart-half); }
-  .conn-full-line { stroke: var(--chart-full); }
-  .conn-half-dot { fill: var(--chart-half); }
-  .conn-full-dot { fill: var(--chart-full); }
+  .conn-half-line { stroke: var(--half); }
+  .conn-full-line { stroke: var(--full); }
+  .conn-half-dot { fill: var(--half); }
+  .conn-full-dot { fill: var(--full); }
 
   /* scanner groups: plain line per type, colour from the type-* class */
   .groups {
@@ -331,8 +331,8 @@
 }
 
 .swatch.sel { background: var(--accent); }
-.swatch.conn-full { background: var(--chart-full); }
-.swatch.conn-half { background: var(--chart-half); }
+.swatch.conn-full { background: var(--full); }
+.swatch.conn-half { background: var(--half); }
 
 .line-key {
   display: inline-block;

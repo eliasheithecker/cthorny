@@ -5,98 +5,52 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Viewer\Config;
-use Viewer\Model\Window;
+use Viewer\Http\Route;
 use Viewer\View\ActorCard;
 use Viewer\View\Html;
 use Viewer\View\Timeline;
 
 /*
- * URL: /<tag>/<fenster>?sort=…&type=…, z. B. /2026-11-30/last_31d
- *   /                    -> Weiterleitung auf den jüngsten Tag (Fenster aus ?window=, sonst all)
- *   /<tag>               -> Weiterleitung auf /<tag>/all
- *   /?date=…&window=…    -> Weiterleitung auf /<tag>/<fenster> (Datumsfeld)
- *   falsches Format      -> 404-Seite
- *
- * $state: ok | no-data (gültige URL, aber keine Ergebnisse) | not-found (404) | error (interner Fehler)
+ * Einzige Seite: /<tag>/<fenster>?sort=…&type=… (Adressen siehe Viewer\Http\Route).
+ * $state: ok | no-data (gültige Adresse, aber keine Ergebnisse) | not-found (404) | error (interner Fehler)
  */
 
-// Fenster ohne Angabe
-const DEFAULT_WINDOW = 'all';
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('X-Frame-Options: DENY');
 
-const WINDOW_LABELS = [
-    'last_7d' => '7 days',
-    'last_31d' => '31 days',
-    'last_365d' => '365 days',
-    'all' => 'All time',
-];
+$route = Route::parse(rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'), $_GET);
 
 $query = [
-    'date' => null,
-    'window' => DEFAULT_WINDOW,
-    'sort' => array_key_exists($_GET['sort'] ?? '', ActorCard::SORTS) ? $_GET['sort'] : 'score',
-    'type' => is_string($_GET['type'] ?? null) ? $_GET['type'] : null,
+    'date' => $route->date,
+    'window' => $route->window,
+    'sort' => array_key_exists($_GET['sort'] ?? '', ActorCard::SORTS) ? $_GET['sort'] : ActorCard::DEFAULT_SORT,
+    'type' => is_string($_GET['type'] ?? null) && $_GET['type'] !== '' ? $_GET['type'] : null,
 ];
+
+/** Leitet auf die kanonische Adresse um und beendet die Anfrage. */
+$redirect = function (array $query): never {
+    header('Location: ' . Html::url($query, []), true, 302);
+    exit;
+};
+
+if ($route->kind === Route::REDIRECT) {
+    $redirect($query);
+}
 
 $state = 'ok';
 $result = $window = $timeline = $error = null;
 $cards = $typeCounts = $sensors = $groupsPerSensor = $sensorsByIp = [];
 
-/** Leitet auf die kanonische URL um und beendet die Anfrage. */
-function redirect(array $query): never
-{
-    header('Location: ' . Html::url($query, []), true, 302);
-    exit;
-}
-
-function isValidDate(string $date): bool
-{
-    $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-    return $d !== false && $d->format('Y-m-d') === $date;
-}
-
-function isValidWindow(string $window): bool
-{
-    return in_array($window, Window::NAMES, true);
-}
-
-$path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
-$segments = array_values(array_filter(explode('/', $path), fn (string $s) => $s !== ''));
-if (($segments[0] ?? null) === 'index.php') {
-    array_shift($segments);
-}
-
-if ($segments === []) {
-    // Startseite oder Datumsfeld: Tag und Fenster aus der Query, ohne Tag der jüngste
-    $date = is_string($_GET['date'] ?? null) && $_GET['date'] !== '' ? $_GET['date'] : null;
-    $windowName = is_string($_GET['window'] ?? null) && $_GET['window'] !== '' ? $_GET['window'] : DEFAULT_WINDOW;
-    if (($date !== null && !isValidDate($date)) || !isValidWindow($windowName)) {
-        $state = 'not-found';
-    } else {
-        $query['date'] = $date;
-        $query['window'] = $windowName;
-        if ($date !== null) {
-            redirect($query); // Datumsfeld -> /<tag>/<fenster>
-        }
-    }
-} elseif (count($segments) <= 2 && isValidDate($segments[0]) && isValidWindow($segments[1] ?? DEFAULT_WINDOW)) {
-    $query['date'] = $segments[0];
-    $query['window'] = $segments[1] ?? DEFAULT_WINDOW;
-    if (count($segments) === 1) {
-        redirect($query);
-    }
-} else {
-    $state = 'not-found';
-}
-
 try {
-    if ($state === 'not-found') {
+    if ($route->kind === Route::NOT_FOUND) {
+        $state = 'not-found';
         http_response_code(404);
     } else {
         $source = Config::source();
         $latest = $source->latestDate();
-        if ($query['date'] === null) {
-            $query['date'] = $latest;
-            redirect($query);
+        if ($route->kind === Route::LATEST) {
+            $redirect(['date' => $latest] + $query);
         }
         $meta = $source->metadata($latest);
 

@@ -25,8 +25,6 @@ final readonly class S3Source
     /** So weit sucht latestDate() zurück */
     public const MAX_LOOKBACK_DAYS = 365;
 
-    private const DATE_PATTERN = '/^\d{4}-\d{2}-\d{2}$/';
-
     public function __construct(
         private S3Client $client,
         private string $bucket,
@@ -79,7 +77,18 @@ final readonly class S3Source
         }
         $key = $this->key($date, "$name.json");
         $data = $this->json($key);
-        return $data === null ? null : $this->parse($key, fn () => WindowResult::fromArray($data));
+        if ($data === null) {
+            return null;
+        }
+        $result = $this->parse($key, fn () => WindowResult::fromArray($data));
+        // Inhalt muss zum Pfad passen, sonst würden falsche Ergebnisse unter dem Tag angezeigt
+        if ($result->name !== $name || $result->asOf->format('Y-m-d') !== $date) {
+            throw new SourceException(sprintf(
+                '%s enthält Fenster %s vom %s, erwartet %s vom %s',
+                $this->uri($key), $result->name, $result->asOf->format('Y-m-d'), $name, $date,
+            ));
+        }
+        return $result;
     }
 
     /** Für Fehlermeldungen */
@@ -91,7 +100,7 @@ final readonly class S3Source
     private function key(string $date, string $file): string
     {
         $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-        if (!preg_match(self::DATE_PATTERN, $date) || $d === false) {
+        if ($d === false || $d->format('Y-m-d') !== $date) {
             throw new SourceException("Ungültiges Datum: $date");
         }
         return sprintf('%s/year=%s/month=%s/day=%s/aggregated/%s', $this->prefix, $d->format('Y'), $d->format('m'), $d->format('d'), $file);

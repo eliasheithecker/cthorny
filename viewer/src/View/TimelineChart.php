@@ -39,11 +39,9 @@ final class TimelineChart
         $yGroups = fn (int $v): float => self::y($v, max(1, $max['groups']));
 
         $grid = '';
-        foreach (self::GRID as $share) {
-            $y = self::n(self::y((int) round($share * 1000), 1000));
-            $grid .= "M0,{$y}H$width";
+        foreach ([0.0, ...self::GRID] as $share) { // 0 = Grundlinie
+            $grid .= 'M0,' . self::n(self::yShare($share)) . "H$width";
         }
-        $grid .= 'M0,' . self::n(self::y(0, 1)) . "H$width";
 
         $areas = $lines = $dots = '';
         $groupLines = array_fill_keys($series, '');
@@ -207,7 +205,7 @@ final class TimelineChart
         if ($lower === null) {
             $last = $top[array_key_last($top)][3];
             $first = $top[0][0];
-            return $d . 'L' . self::pt([$last[0], self::y(0, 1)]) . 'L' . self::pt([$first[0], self::y(0, 1)]) . 'Z';
+            return $d . 'L' . self::pt([$last[0], self::yShare(0.0)]) . 'L' . self::pt([$first[0], self::yShare(0.0)]) . 'Z';
         }
         return $d . self::path(self::reversed(self::curve($lower)), true) . 'Z';
     }
@@ -223,7 +221,13 @@ final class TimelineChart
 
     private static function y(?int $value, int $max): float
     {
-        return self::HEIGHT - self::PAD - ($value ?? 0) / $max * (self::HEIGHT - 2 * self::PAD);
+        return self::yShare(($value ?? 0) / $max);
+    }
+
+    /** y-Koordinate für einen Anteil der Zeichenhöhe (0 = Grundlinie, 1 = oben) */
+    private static function yShare(float $share): float
+    {
+        return self::HEIGHT - self::PAD - $share * (self::HEIGHT - 2 * self::PAD);
     }
 
     private static function pt(array $p): string
