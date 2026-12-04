@@ -253,6 +253,7 @@ $title = match ($state) {
                 <tr>
                     <th>Hostname</th>
                     <th>Region</th>
+                    <th title="thorny release of the latest lifecycle">Version</th>
                     <th>IPv4</th>
                     <th>Status</th>
                     <th title="Start of the latest lifecycle">Last start (UTC)</th>
@@ -268,6 +269,7 @@ $title = match ($state) {
                     <tr class="<?= $s->connectionsTotal === 0 ? 'muted' : '' ?>">
                         <td><?= $e($s->hostname) ?></td>
                         <td><?= $e($s->region) ?></td>
+                        <td class="mono"><?= $e($s->version ?? '–') ?></td>
                         <td class="mono"><?= $e($s->ipv4) ?></td>
                         <td><?= $s->running
                                 ? '<span class="tag">running</span>'

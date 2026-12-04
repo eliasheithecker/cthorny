@@ -39,7 +39,7 @@ CONNECTION_SUMS = ("connections_total", "connections_full", "connections_half_op
 TRAFFIC_MAXES = tuple(f.name for f in fields(DailyTraffic) if f.name.startswith("max_"))
 SENSOR_SUMS = ("lifecycles_completed", *CONNECTION_SUMS)
 # jüngster Stand: Tage werden aufsteigend gemischt, das all-Fenster des Vortags zuerst
-SENSOR_LATEST = ("hostname", "region", "last_start", "last_end", "running")
+SENSOR_LATEST = ("hostname", "region", "version", "last_start", "last_end", "running")
 ACTOR_LATEST = ("editorial_suffix", "editorial_type")
 INSTANCE_LATEST = ("hostname", "dns_status", "fcrdns_valid", "isc_id")
 
@@ -74,10 +74,12 @@ class WindowAccumulator:
             self._merge_actor(actor)
 
     def _merge_sensor(self, s: Entry) -> None:
+        # version fehlt in Tagesdateien und all.json von vor diesem Feld (gleiche schema_version)
+        s = {"version": None, **s}
         key = s["ipv4"]
         acc = self.sensors.get(key)
         if acc is None:
-            self.sensors[key] = dict(s)
+            self.sensors[key] = s
             return
         for k in SENSOR_SUMS:
             acc[k] += s[k]
@@ -158,6 +160,7 @@ def _to_sensor(s: Entry) -> WindowSensor:
         ipv4=s["ipv4"],
         hostname=s["hostname"],
         region=s["region"],
+        version=s["version"],
         last_start=dt.datetime.fromisoformat(s["last_start"]),
         last_end=dt.datetime.fromisoformat(s["last_end"]) if s["last_end"] else None,
         running=s["running"],

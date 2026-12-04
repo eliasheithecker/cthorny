@@ -42,6 +42,7 @@ class WindowSensor:
     ipv4: str
     hostname: str  # jüngster Stand
     region: str  # jüngster Stand
+    version: str | None  # jüngster Stand; None ohne version (auch Tagesdateien von vor diesem Feld)
     last_start: dt.datetime  # jüngster Stand
     last_end: dt.datetime | None  # jüngster Stand; None, solange der Sensor läuft
     running: bool  # jüngster Stand

@@ -12,7 +12,7 @@ from .t3_analyse_traffic import read_connection_attempts, read_half_open_events
 log = logging.getLogger(__name__)
 
 # Spalten von descriptors.csv (mit Header, eine Zeile pro Sensor-IP), siehe s2_pre_process/t3_extract_sensors
-SENSOR_FIELDS = ["ipv4", "hostname", "region", "last_start", "last_end", "running", "lifecycles_completed"]
+SENSOR_FIELDS = ["ipv4", "hostname", "region", "version", "last_start", "last_end", "running", "lifecycles_completed"]
 SENSOR_KEY = "ipv4"
 
 
@@ -25,7 +25,7 @@ def sensor_metadata(ctx: Context) -> None:
     voll (mit ACK) ist der Rest. Zuordnung allein über die Sensor-IP.
 
     Ausgabe (eine Zeile pro Sensor-IP):
-      ipv4 | hostname | region | last_start | last_end | running | lifecycles_completed |
+      ipv4 | hostname | region | version | last_start | last_end | running | lifecycles_completed |
       connections_total | connections_full | connections_half_open
     Sensoren ohne Verbindungen bekommen 0.
     """
@@ -78,7 +78,7 @@ def sensor_metadata(ctx: Context) -> None:
 
 
 def load_sensors(ctx: Context, path: Path) -> DataFrame:
-    """Liest descriptors.csv (alle Spalten als String, leeres last_end -> null)."""
+    """Liest descriptors.csv (alle Spalten als String, leeres last_end/version -> null)."""
     return (
         ctx.spark.read
         .option("header", "true")

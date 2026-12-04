@@ -13,6 +13,7 @@ final readonly class WindowSensor
         public string $ipv4,
         public string $hostname, // jüngster Lebenszyklus
         public string $region, // jüngster Lebenszyklus
+        public ?string $version, // Release-Tag des jüngsten Lebenszyklus; null, wenn unbekannt
         public DateTimeImmutable $lastStart, // Start des jüngsten Lebenszyklus
         public ?DateTimeImmutable $lastEnd, // Ende des jüngsten Lebenszyklus; null, solange er läuft
         public bool $running,
@@ -29,6 +30,7 @@ final readonly class WindowSensor
             ipv4: $data['ipv4'],
             hostname: $data['hostname'],
             region: $data['region'],
+            version: $data['version'] ?? null,
             lastStart: new DateTimeImmutable($data['last_start']),
             lastEnd: $data['last_end'] === null ? null : new DateTimeImmutable($data['last_end']),
             running: (bool) $data['running'],

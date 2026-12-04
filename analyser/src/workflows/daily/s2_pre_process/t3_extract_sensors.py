@@ -14,7 +14,7 @@ DESCRIPTOR_FILE = "descriptor.txt"
 TERMINATION_FILE = "termination.txt"
 
 # Spalten von descriptors.csv (mit Header), eine Zeile pro Sensor-IP
-SENSOR_COLUMNS = ["ipv4", "hostname", "region", "last_start", "last_end", "running", "lifecycles_completed"]
+SENSOR_COLUMNS = ["ipv4", "hostname", "region", "version", "last_start", "last_end", "running", "lifecycles_completed"]
 
 
 @dataclass
@@ -25,6 +25,7 @@ class Lifecycle:
     ipv6: str
     hostname: str
     region: str
+    version: str  # Release-Tag (THORNY_VERSION), leer ohne version im Deskriptor
     start: dt.datetime
     listen_end: dt.datetime | None  # None ohne termination.txt (läuft noch oder kein sauberer Teardown)
 
@@ -33,7 +34,7 @@ def extract_sensors(ctx: Context) -> None:
     """Fasst die Lebenszyklen aus raw/descriptors je Sensor-IP zusammen.
 
     Pro IP (D = ctx.date_of_data, UTC):
-      hostname, region          aus dem jüngsten Lebenszyklus (höchster <start>)
+      hostname, region, version aus dem jüngsten Lebenszyklus (höchster <start>)
       last_start                Start des jüngsten Lebenszyklus
       running                   jüngster Lebenszyklus hat kein listen_end vor Ende von D
       last_end                  listen_end des jüngsten Lebenszyklus, falls nicht running
@@ -67,6 +68,7 @@ def extract_sensors(ctx: Context) -> None:
             "ipv4": ipv4,
             "hostname": latest.hostname,
             "region": latest.region,
+            "version": latest.version,
             "last_start": _iso(latest.start),
             "last_end": "" if running else _iso(latest.listen_end),
             "running": str(running).lower(),
@@ -122,6 +124,7 @@ def read_lifecycle(descriptor_file: Path) -> Lifecycle:
         ipv6=descriptor.get("ipv6", ""),
         hostname=descriptor.get("hostname", ""),
         region=descriptor.get("region", ""),
+        version=descriptor.get("version", ""),
         start=_from_unix(lifecycle_dir.name),
         listen_end=listen_end,
     )

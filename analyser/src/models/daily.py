@@ -21,6 +21,7 @@ class DailySensor:
     ipv4: str  # öffentliche IP, Schlüssel
     hostname: str  # aus dem jüngsten Lebenszyklus
     region: str  # aus dem jüngsten Lebenszyklus
+    version: str | None  # Release-Tag aus dem jüngsten Lebenszyklus; None ohne version im Deskriptor
     last_start: dt.datetime  # Start des jüngsten Lebenszyklus
     last_end: dt.datetime | None  # listen_end des jüngsten Lebenszyklus; None, solange er läuft
     running: bool  # jüngster Lebenszyklus lief am Ende des Tages noch

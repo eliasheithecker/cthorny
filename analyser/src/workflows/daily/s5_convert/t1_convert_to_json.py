@@ -104,6 +104,7 @@ def parse_sensor(row: dict[str, str]) -> DailySensor:
         ipv4=row["ipv4"],
         hostname=row["hostname"],
         region=row["region"],
+        version=row["version"] or None,
         last_start=dt.datetime.fromisoformat(row["last_start"]),
         last_end=dt.datetime.fromisoformat(row["last_end"]) if row["last_end"] else None,
         running=row["running"] == "true",
