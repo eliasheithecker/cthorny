@@ -1,85 +1,78 @@
 # Viewer
 
-The viewer ("Scanner Quartett") runs on an Ubuntu server without Docker. An install script from the release sets up nginx, PHP-FPM with a dedicated pool and system user, and the viewer itself. The viewer reads the results of the analyser live from the `aggregated` S3 store and caches them on disk; it needs no database and no cron job.
+The viewer ("Scanner Quartett") runs on a Linux server with nginx and PHP-FPM, without Docker. The install script of a release only downloads the viewer into `<dir>/app` and registers it as an nginx site; PHP runs in the PHP-FPM of the system. The viewer reads the results of the analyser live from the `aggregated` S3 store and caches them on disk; it needs no database and no cron job.
 
-The script serves the viewer over **plain HTTP**. For HTTPS, put a reverse proxy (or a load balancer) in front of it, or extend the nginx site yourself.
-
-You provide only the **config** and the **install location**; port and host name are optional.
+Everything else is up to you: the [software](#software) and the [config](#install). The site serves **plain HTTP**. For HTTPS, put a reverse proxy (or a load balancer) in front of it, or extend the nginx site yourself.
 
 ## Requirements {#requirements}
 
 | What | Value | Why |
 |---|---|---|
-| Operating system | **Ubuntu 24.04** | the script installs nginx and PHP 8.3 from apt |
-| Access | root (sudo) | apt, system user, nginx and PHP-FPM config |
-| RAM, disk | small: a few hundred MiB; the cache holds the window files of the visited days | PHP-FPM starts workers on demand |
+| Operating system | Linux with systemd; tested on **Ubuntu 24.04** | the commands below are for Ubuntu 24.04 |
+| Access | root (sudo) | nginx config |
+| RAM, disk | small: a few hundred MiB; the cache holds the window files of the visited days | – |
 | S3 | read-only keys for the `aggregated` store of the analyser | `s3:GetObject` on the prefix, `s3:ListBucket` on the bucket |
 | Port | free HTTP port (default 80) | nginx listens on it |
 
 The viewer can run on the same server as the [analyser](analyser.md). Both are independent of each other.
 
-**Outbound network:**
+### Software {#software}
 
-| Destination | Used for |
-|---|---|
-| Ubuntu package mirrors | apt (installation only) |
-| `github.com`, `objects.githubusercontent.com` | release download (installation only) |
-| S3 endpoint of the `aggregated` store | results |
+| Program | Version | Used for | Installation |
+|---|---|---|---|
+| nginx | – | web server | [nginx](https://nginx.org/en/linux_packages.html) |
+| PHP-FPM with the extensions `curl`, `xml`, `mbstring` | 8.3 (the script uses the socket `/run/php/php8.3-fpm.sock`) | the viewer, the AWS SDK | [PHP-FPM](https://www.php.net/manual/en/install.fpm.php) |
+| `curl`, `tar` | – | the install script | preinstalled on most systems |
+
+On Ubuntu 24.04:
+
+```bash
+sudo apt-get install -y nginx php8.3-fpm php8.3-curl php8.3-xml php8.3-mbstring curl
+```
+
+**Outbound network:** `github.com` and `objects.githubusercontent.com` (installation only), the S3 endpoint of the `aggregated` store.
 
 ## Installation {#install}
 
-**1. Choose a release** and download the config template of exactly this release.
+**1. Run the install script** of the release you want to install:
 
 ```bash
 V=v0.2.0
 BASE=https://github.com/eliasheithecker/cthorny/releases/download/$V
-curl -fLO $BASE/viewer-config.example.yaml
-cp viewer-config.example.yaml config.yaml
-```
-
-**2. Fill in the config:** the `s3` section with the values of `s3.aggregated` from the analyser config (bucket, prefix, endpoint), ideally with separate read-only keys. Leave `cache.dir` at `.cache`; the script links it to `<dir>/cache`.
-
-**3. Run the install script:**
-
-```bash
 curl -fLO $BASE/install-viewer.sh
-sudo bash install-viewer.sh --config ./config.yaml --dir /opt/cthorny-viewer
+sudo bash install-viewer.sh --dir /opt/cthorny-viewer
 ```
 
 | Option | Meaning |
 |---|---|
 | `--dir <path>` | install location (required) |
-| `--config <file>` | config to install (required on the first installation) |
-| `--port <port>` | HTTP port of nginx, default `80` |
-| `--server-name <names>` | host name(s), e.g. `quartett.example.org`. Without it, the viewer is the default server on the port and the nginx welcome page is disabled. |
-| `--user <name>` | system user of the PHP-FPM pool, default `cthorny-viewer` |
 | `--version <tag>` | release to install, default: the release the script comes from |
-| `--uninstall`, `--purge`, `--yes` | see [Uninstalling](#uninstall) |
+| `--port <port>` | HTTP port of nginx, default `80` |
 
 The script:
 
-1. checks for Ubuntu 24.04,
-2. installs `nginx`, `php8.3-fpm` and the PHP extensions the AWS SDK needs (`curl`, `xml`, `mbstring`),
-3. creates the system user (no login shell),
-4. downloads `viewer.tar.gz` (including `vendor/` and the logos) and verifies it against `SHA256SUMS`,
-5. installs the config (readable only by the user), rejects leftover template placeholders and **validates it with the code of this release**,
-6. writes a PHP-FPM pool (`/etc/php/8.3/fpm/pool.d/cthorny-viewer.conf`) running as the user, and an nginx site (`/etc/nginx/sites-available/cthorny-viewer`),
-7. checks the nginx config, restarts PHP-FPM and reloads nginx,
-8. requests a CSS file and `/` and reports whether the viewer can reach the bucket.
+1. downloads `viewer.tar.gz` (including `vendor/` and the logos) and extracts it to `<dir>/app` (replacing an older version),
+2. creates the cache directory `<dir>/app/.cache` for `www-data`,
+3. writes the nginx site `/etc/nginx/sites-available/cthorny-viewer` as the default server on the port, enables it and disables the nginx welcome page,
+4. checks the nginx config and reloads nginx.
 
-The script can be run again at any time; it only changes what is needed.
+**2. Put the config in place.** Use the template of the same release and fill in the `s3` section with the values of `s3.aggregated` from the analyser config (bucket, prefix, endpoint), ideally with separate read-only keys. Leave `cache.dir` at `.cache`.
+
+```bash
+curl -fLO $BASE/viewer-config.example.yaml
+sudo install -m 640 -o root -g www-data viewer-config.example.yaml /opt/cthorny-viewer/config.yaml
+sudoedit /opt/cthorny-viewer/config.yaml
+```
+
+The config is read on every request; there is nothing to restart. Open `http://<server>/` to check: an error page with an ID means the config or the bucket is not right, see [Operation](#operation).
 
 ### Directory layout {#layout}
 
 ```text
 /opt/cthorny-viewer/
-├── config.yaml              config (mode 600, owner cthorny-viewer)
-├── install.env              installed version, user, port, server name
-├── current -> releases/v0.2.0
-├── releases/
-│   └── v0.2.0/              viewer with vendor/ (the last 3 are kept); public/ is the nginx root
-│       └── .cache -> /opt/cthorny-viewer/cache
-└── cache/                   files from the bucket (cache.dir)
+├── config.yaml              config (yours; readable by www-data)
+└── app/                     viewer of the installed release, with vendor/; public/ is the nginx root
+    └── .cache/              files from the bucket (cache.dir), emptied by every upgrade
 ```
 
 ## Operation {#operation}
@@ -88,21 +81,18 @@ The script can be run again at any time; it only changes what is needed.
 |---|---|
 | status | `systemctl status nginx php8.3-fpm` |
 | errors of the viewer | `sudo tail -f /var/log/nginx/error.log` (PHP messages such as `[viewer] error <id>: …`) |
-| PHP-FPM log | `sudo tail -f /var/log/php8.3-fpm.log` |
 | access log | `sudo tail -f /var/log/nginx/access.log` |
-| clear the cache | `sudo find /opt/cthorny-viewer/cache -mindepth 1 -delete` |
+| clear the cache | `sudo find /opt/cthorny-viewer/app/.cache -mindepth 1 -delete` |
 
 **Error page with an ID:** the viewer shows only an error ID publicly. The full message (bucket, AWS error, request ID) is in `/var/log/nginx/error.log` under `[viewer] error <id>`.
 
 **New results:** the viewer looks for a newer reference date in the bucket at most every `cache.latest_ttl` seconds (default 1 hour). Cached window files are valid for `cache.ttl` (default 1 day). After a manual re-run of the analyser for an old day, clear the cache.
 
-**Changing the config:** edit `/opt/cthorny-viewer/config.yaml` directly; it is read on every request. Alternatively: `sudo bash install-viewer.sh --dir /opt/cthorny-viewer --config new.yaml` validates before replacing.
-
-**Changing port or host name:** `sudo bash install-viewer.sh --dir /opt/cthorny-viewer --port 8080 --server-name quartett.example.org`.
+**Changing the port:** run the install script again with the installed version and the new `--port`.
 
 ## Upgrading {#upgrade}
 
-Use the install script **of the new release**, without `--config`. Config, user, port and host name are kept.
+Run the install script **of the new release**:
 
 ```bash
 V=v0.3.0
@@ -110,38 +100,38 @@ curl -fLO https://github.com/eliasheithecker/cthorny/releases/download/$V/instal
 sudo bash install-viewer.sh --dir /opt/cthorny-viewer
 ```
 
-- The new release is downloaded next to the old one, and the existing config is validated **with the new code** before anything is switched.
-- **If the config does not fit the new release**, the script aborts and the old version keeps running. It prints a command that shows the differences to the new template:
+A new release may change the config. Compare yours with the new template and adapt it:
 
-    ```bash
-    diff <(curl -fsSL https://github.com/eliasheithecker/cthorny/releases/download/v0.3.0/viewer-config.example.yaml) \
-         /opt/cthorny-viewer/config.yaml
-    ```
-
-- Otherwise `current` is switched to the new release and PHP-FPM is restarted. Requests running at that moment are cut off; the viewer is unavailable for about a second.
+```bash
+diff <(curl -fsSL https://github.com/eliasheithecker/cthorny/releases/download/$V/viewer-config.example.yaml) \
+     /opt/cthorny-viewer/config.yaml
+```
 
 ## Rolling back {#rollback}
+
+The same with the old version:
 
 ```bash
 sudo bash install-viewer.sh --dir /opt/cthorny-viewer --version v0.2.0
 ```
 
-If the version is still under `releases/` (the last 3 are kept), nothing is downloaded.
+## Stopping {#stop}
+
+Take the viewer offline (installation and config stay):
+
+```bash
+sudo rm /etc/nginx/sites-enabled/cthorny-viewer && sudo systemctl reload nginx
+```
+
+Bring it back with `sudo ln -s /etc/nginx/sites-available/cthorny-viewer /etc/nginx/sites-enabled/ && sudo systemctl reload nginx`. nginx and PHP-FPM keep running for other sites; stop them as well with `sudo systemctl disable --now nginx php8.3-fpm` if nothing else uses them.
 
 ## Uninstalling {#uninstall}
 
 ```bash
-sudo bash install-viewer.sh --dir /opt/cthorny-viewer --uninstall          # nginx site and PHP-FPM pool
-sudo bash install-viewer.sh --dir /opt/cthorny-viewer --uninstall --purge  # plus directory and user
+sudo rm /etc/nginx/sites-enabled/cthorny-viewer /etc/nginx/sites-available/cthorny-viewer
+sudo ln -s /etc/nginx/sites-available/default /etc/nginx/sites-enabled/   # nginx welcome page again
+sudo systemctl reload nginx
+sudo rm -rf /opt/cthorny-viewer
 ```
 
-| Option | Removes | Keeps |
-|---|---|---|
-| `--uninstall` | nginx site and PHP-FPM pool | `/opt/cthorny-viewer` (config, cache), the user |
-| `--uninstall --purge` | additionally the install directory and the user, after a confirmation (`--yes` skips it) | – |
-
-`--purge` only deletes a directory that contains `install.env`, i.e. one created by the install script. nginx and PHP stay installed. If the script disabled the nginx welcome page, enable it again with `sudo ln -s /etc/nginx/sites-available/default /etc/nginx/sites-enabled/ && sudo systemctl reload nginx`. To remove the packages as well:
-
-```bash
-sudo apt-get remove nginx php8.3-fpm php8.3-cli php8.3-curl php8.3-xml php8.3-mbstring && sudo apt-get autoremove
-```
+nginx and PHP stay installed.

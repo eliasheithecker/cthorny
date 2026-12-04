@@ -10,7 +10,7 @@ Everything is deployed from a **release**: a Git tag `vX.Y.Z` with one GitHub re
 | | | spot instances via Terraform: any number of sensors in any regions | [AWS Spot one-time (Terraform)](thorny/aws-spot-terraform.md) |
 | | | interrupted sensors replaced twice a day by a systemd timer | [Automatic replenishment](thorny/replenish.md) |
 | **Analyser** | one Ubuntu 24.04 server, without Docker | `install-analyser.sh` from the release, runs nightly as a systemd timer | [Analyser](analyser.md) |
-| **Viewer** | one Ubuntu 24.04 server, without Docker (can be the analyser server) | `install-viewer.sh` from the release: nginx and PHP-FPM, plain HTTP | [Viewer](viewer.md) |
+| **Viewer** | one Ubuntu 24.04 server, without Docker (can be the analyser server) | `install-viewer.sh` from the release: an nginx site with PHP-FPM, plain HTTP | [Viewer](viewer.md) |
 
 !!! tip "New here?"
     The [Minimal setup deployment](minimal-setup.md) is a step-by-step tutorial: one S3 storage with three buckets, one Ubuntu server for Terraform, analyser and viewer, and one AWS account for the sensors.

@@ -1,0 +1,17 @@
+{#- GitHub link in the header (and the mobile nav), as Material's partials/source.html, but with the
+    release tag of these docs below it instead of the facts Material loads from GitHub: those show the
+    latest release on GitHub, not the version of these docs (without data-md-component="source" Material
+    loads none). cthorny_version comes from CTHORNY_VERSION (ci.yml sets it for a release). -#}
+{% set version = config.extra.cthorny_version %}
+<a href="{{ config.repo_url }}" title="{{ lang.t('source') }}" class="md-source">
+  <div class="md-source__icon md-icon">
+    {% set icon = config.theme.icon.repo or "fontawesome/brands/git-alt" %}
+    {% include ".icons/" ~ icon ~ ".svg" %}
+  </div>
+  <div class="md-source__repository">
+    {{ config.repo_name }}
+    <ul class="md-source__facts">
+      <li class="md-source__fact md-source__fact--version">{{ version or "development version" }}</li>
+    </ul>
+  </div>
+</a>

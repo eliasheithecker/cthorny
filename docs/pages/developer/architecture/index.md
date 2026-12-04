@@ -54,7 +54,7 @@ Details: [Viewer](viewer.md).
 All components share one version: a Git tag `vX.Y.Z` and the GitHub release built from it.
 
 - A sensor always runs with exactly one tag. At boot, it loads the deploy scripts from this tag and, via the matching release, the thorny binary and its config. A reboot therefore brings back the same state, even if `main` has changed in the meantime. Only gotrace is not versioned; it always comes from the `main` build of its own repo.
-- The analyser is installed from the release of a tag (source, zdns, install script) and stays on that version until it is upgraded.
+- The analyser is installed from the release of a tag (source, install script) and stays on that version until it is upgraded. zdns is not part of the release; the administrator chooses and installs it.
 
 How a release is created is described under [Creating a release](../release.md).
 

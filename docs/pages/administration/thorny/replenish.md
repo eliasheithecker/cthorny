@@ -2,7 +2,7 @@
 
 Spot sensors are **one-time** instances: when AWS reclaims one, it is terminated and AWS does not launch a replacement. Only the next `terraform apply` creates a new sensor in its place (see [Terraform → Replenish interrupted sensors](aws-spot-terraform.md#replenish)). Doing that by hand every day is easy to forget, so `replenish.sh` does it **twice a day** from a systemd timer.
 
-The script does not simply run `terraform apply -auto-approve`. That would also apply changes that terminate *running* sensors without a [teardown](aws-spot-terraform.md#teardown-before-terminating), and their last data window would be lost. Instead, it applies only what creates sensors and leaves everything else to a human.
+The script does not simply run `terraform apply -auto-approve`. That would also apply changes that terminate *running* sensors without a [teardown](aws-spot-terraform.md#teardown-before-terminating), and their last data window would be lost. Instead, it applies a plan only if it does nothing but create sensors, and leaves everything else to a human.
 
 ## What the script does {#rules}
 
@@ -12,21 +12,17 @@ flowchart TD
     N -->|no| OK0["exit 0: all sensors running"]
     N -->|yes| C{"only create of<br/>aws_instance.sensor[…]?"}
     C -->|yes| A["apply the plan"] --> OK1["exit 0"]
-    C -->|no| T["targeted plan:<br/>only the new sensors"]
-    T --> C2{"only create of<br/>aws_instance.sensor[…]?"}
-    C2 -->|yes| A2["apply the targeted plan"] --> E3["exit 3: rest needs a human"]
-    C2 -->|no| E3b["apply nothing, exit 3"]
+    C -->|no| E3["apply nothing, exit 3"]
 ```
 
 | The plan contains | Example | The script |
 |---|---|---|
 | nothing | all sensors running | does nothing, exit 0 |
 | only `will be created` for sensors | a sensor was interrupted; `instances` was raised in `terraform.tfvars` | applies, exit 0 |
-| `must be replaced`, `will be destroyed` for sensors | new `thorny_version`, AZ order shifted, `instances` lowered | creates missing sensors anyway (targeted plan), applies nothing else, exit 3 |
-| changes to security groups, key pairs, `updated in-place` | new region, new SSH key, changed tags | same: only missing sensors, exit 3 |
+| anything else: `must be replaced`, `will be destroyed`, `updated in-place`, security groups, key pairs | new `thorny_version`, AZ order shifted, `instances` lowered, new region, new SSH key | applies nothing, lists the changes, exit 3 |
 | an error | `InsufficientInstanceCapacity`, expired AWS keys | exit 1; the next run tries again |
 
-Exit code 3 marks the systemd unit as failed. It means: run `terraform plan` yourself, read it ([Read the plan before applying it](aws-spot-terraform.md#read-the-plan)), do the teardown where needed and apply by hand. Until then the script keeps replacing interrupted sensors.
+Exit code 3 marks the systemd unit as failed. It means: run `terraform plan` yourself, read it ([Read the plan before applying it](aws-spot-terraform.md#read-the-plan)), do the teardown where needed and apply by hand. Until then the script replaces **no** sensors, so do it soon.
 
 !!! info "Interrupted sensors need no teardown"
     When AWS interrupts a sensor, `spot-watch.sh` has already uploaded its data and written `termination.txt` before the instance was terminated. Creating the replacement is therefore always safe.
@@ -37,7 +33,7 @@ The timer runs on a Linux server with systemd, e.g. the [analyser server](../ana
 
 | Needed on the server | Why |
 |---|---|
-| Terraform ≥ 1.6, `jq` | plan, apply, reading the plan |
+| Terraform ≥ 1.6 ([installation](https://developer.hashicorp.com/terraform/install)), `jq` ([installation](https://jqlang.org/download/)) | plan, apply, reading the plan |
 | Terraform folder of the release | `thorny-terraform.tar.gz`: the Terraform code, `replenish.sh`, `teardown-all.sh`; no repo clone needed |
 | `terraform.tfvars` and `terraform.tfstate` | moved from the operator workstation |
 | AWS profile `cthorny-ec2` (or `aws_profile`) of the user | the provider reads `~/.aws/credentials` of the user the timer runs as |
@@ -45,7 +41,7 @@ The timer runs on a Linux server with systemd, e.g. the [analyser server](../ana
 
 ## Setup {#setup}
 
-**1. Install the tools** (Ubuntu, Terraform from the HashiCorp repository):
+**1. Install the tools.** On Ubuntu, Terraform from the HashiCorp repository (other systems: [Terraform](https://developer.hashicorp.com/terraform/install), [jq](https://jqlang.org/download/)):
 
 ```bash
 sudo apt-get install -y jq gnupg curl
@@ -95,14 +91,12 @@ terraform plan
 
 Then **remove state and variables from the workstation** (keep an encrypted backup only), so that nobody works with an outdated state by accident.
 
-**6. Install the timer:**
+**6. Install the timer** (06:00 and 18:00 UTC, as the user who calls `sudo`, or `--user <name>`):
 
 ```bash
-./replenish.sh --dry-run                                   # shows what the next run would do
-sudo ./replenish.sh --install-timer --times 06:00,18:00    # times in UTC, default 06:00,18:00
+./replenish.sh --dry-run                # shows what the next run would do
+sudo ./replenish.sh --install-timer
 ```
-
-`--install-timer` runs a dry run as the user first and only installs the timer if it succeeds. It runs as the user who called `sudo` (or `--user <name>`).
 
 ## Operation {#operation}
 
@@ -113,14 +107,14 @@ sudo ./replenish.sh --install-timer --times 06:00,18:00    # times in UTC, defau
 | failed runs (exit 1 or 3) | `systemctl status cthorny-replenish.service` |
 | run now | `sudo systemctl start cthorny-replenish.service` |
 | what would happen | `./replenish.sh --dry-run` |
-| change times | `sudo ./replenish.sh --install-timer --times 05:00,17:00` |
-| remove the timer | `sudo ./replenish.sh --uninstall-timer` |
+| change times | edit `OnCalendar=` in `/etc/systemd/system/cthorny-replenish.timer`, then `sudo systemctl daemon-reload` |
+| pause or remove the timer | see [Stopping](#stop) |
 
 If the server was off at a scheduled time, systemd runs the missed run after the next boot (`Persistent=true`).
 
-**Manual changes** (new `thorny_version`, more regions, teardown) are made on the server as described under [Terraform](aws-spot-terraform.md#changes). They do not conflict with the timer: Terraform locks the state, and `replenish.sh` never runs twice at the same time. Planned replacements are best done right after a timer run.
+**Manual changes** (new `thorny_version`, more regions, teardown) are made on the server as described under [Terraform](aws-spot-terraform.md#changes). They do not conflict with the timer: Terraform locks the state. Planned replacements are best done right after a timer run.
 
-**Updating the Terraform code** to a new release: extract its `thorny-terraform.tar.gz` over the folder. The archive contains only code and templates, so `terraform.tfvars`, `terraform.tfstate` and `.terraform/` are kept. Then raise `thorny_version` in `terraform.tfvars` and follow [New thorny version](aws-spot-terraform.md#new-thorny-version); until you do, the timer only replaces interrupted sensors, anything that would replace running sensors stops at exit 3 as described above.
+**Updating the Terraform code** to a new release: extract its `thorny-terraform.tar.gz` over the folder. The archive contains only code and templates, so `terraform.tfvars`, `terraform.tfstate` and `.terraform/` are kept. Then raise `thorny_version` in `terraform.tfvars` and follow [New thorny version](aws-spot-terraform.md#new-thorny-version); until you do, every timer run stops at exit 3 as described above.
 
 ```bash
 V=v0.3.0
@@ -129,12 +123,31 @@ curl -fsSL https://github.com/eliasheithecker/cthorny/releases/download/$V/thorn
 cd ~/cthorny-terraform && terraform init    # only needed if the provider version changed
 ```
 
+## Stopping {#stop}
+
+Stop the timer **before** you tear down sensors with `terraform destroy`: afterwards every sensor in `terraform.tfvars` is missing from the state, so the next plan only contains `will be created`, and the timer would launch all sensors again.
+
+Pause (interrupted sensors are no longer replaced):
+
+```bash
+sudo systemctl disable --now cthorny-replenish.timer
+```
+
+Resume with `sudo systemctl enable --now cthorny-replenish.timer`. Remove it completely:
+
+```bash
+sudo systemctl disable --now cthorny-replenish.timer
+sudo rm /etc/systemd/system/cthorny-replenish.service /etc/systemd/system/cthorny-replenish.timer
+sudo systemctl daemon-reload
+```
+
+The Terraform folder with `terraform.tfstate` stays; it is still the record of the running sensors.
+
 ## Example output
 
 ```text
-    Plan: 1 to add, 0 to change, 0 to destroy.
-==> creating 1 sensor(s):
-    aws_instance.sensor["us-east-1-1"]
+Plan: 1 to add, 0 to change, 0 to destroy.
+…
 aws_instance.sensor["us-east-1-1"]: Creation complete after 14s
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
 ```
@@ -142,10 +155,7 @@ Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
 With other changes in the plan:
 
 ```text
-The plan contains changes that are not applied automatically (see the Terraform docs, 'Read the plan'):
-    delete,create    aws_instance.sensor["eu-central-1-1"]
-==> creating only the new sensors (targeted plan):
-    aws_instance.sensor["us-east-1-1"]
-…
-Run 'terraform plan' in /home/ops/cthorny-terraform, check the changes and apply them by hand (teardown first for replaced or destroyed sensors).
+The plan contains changes that are not applied automatically:
+    delete,create	aws_instance.sensor["eu-central-1-1"]
+Run 'terraform plan' in /home/ops/cthorny-terraform, check it and apply by hand (teardown first for replaced or destroyed sensors).
 ```

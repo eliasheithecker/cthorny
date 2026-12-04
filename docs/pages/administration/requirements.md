@@ -59,7 +59,7 @@ aws ec2 describe-vpcs --region <region> --filters Name=is-default,Values=true \
 
 ### Setting up the AWS CLI {#aws-cli}
 
-Install AWS CLI v2 if needed: `brew install awscli`. There is one profile each for AWS (EC2) and the S3 bucket, so that the keys do not get mixed up. Create the access key for AWS in the console: click your username at the top right → *Security credentials* → *Create access key*.
+Install AWS CLI v2 if needed ([installation guide](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), on macOS: `brew install awscli`). There is one profile each for AWS (EC2) and the S3 bucket, so that the keys do not get mixed up. Create the access key for AWS in the console: click your username at the top right → *Security credentials* → *Create access key*.
 
 ```bash
 aws configure --profile cthorny-ec2                   # access key of the IAM user, region eu-central-1
@@ -149,10 +149,10 @@ aws --profile cthorny-s3 s3 rm s3://<bucket>/test.txt
 
 | Tool | Version | Needed for |
 |---|---|---|
-| AWS CLI | v2 | CLI method, inspecting the bucket, fetching console logs |
-| Terraform | ≥ 1.6 | Terraform method. Installation: `brew tap hashicorp/tap && brew install hashicorp/tap/terraform` |
-| ssh, ssh-keygen | – | key pair, access to sensors (port 28763) |
-| jq | – | `teardown-all.sh` |
+| AWS CLI | v2 | CLI method, inspecting the bucket, fetching console logs. Installation: [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) |
+| Terraform | ≥ 1.6 | Terraform method. Installation: [Terraform](https://developer.hashicorp.com/terraform/install) |
+| ssh, ssh-keygen | – | key pair, access to sensors (port 28763). Part of macOS and Linux ([OpenSSH](https://www.openssh.com/portable.html)) |
+| jq | – | `teardown-all.sh`. Installation: [jq](https://jqlang.org/download/) |
 | curl, tar | – | Terraform folder from the release (`thorny-terraform.tar.gz`), checking a release, downloading install scripts |
 
 ### SSH key {#ssh-key}
@@ -208,8 +208,9 @@ ssh-keygen -l -f ~/.ssh/cthorny.pub   # type and bit length, e.g. "256 SHA256:�
 | RAM | at least `spark.driver_memory` (default `8g`) plus 2–4 GiB |
 | Disk | one day of raw data plus intermediate results |
 | Network | outbound to S3, GitHub, ISC, DNS; details under [Analyser → Requirements](analyser.md#requirements) |
+| zdns | installed by you beforehand, e.g. as `/usr/local/bin/zdns`, see [Analyser → zdns](analyser.md#zdns) |
 
-All dependencies (Python 3.12, Java 21, tshark/mergecap, AWS CLI v2, zdns, Python packages) are installed by `install-analyser.sh`, see [Install → Analyser](analyser.md).
+Python 3.12, Java 21, tshark/mergecap and the AWS CLI v2 you install as well, see [Analyser → Software](analyser.md#software) (with links to the installation guides). `install-analyser.sh` only creates the venv with the Python packages.
 
 ## Viewer server {#viewer}
 
@@ -220,4 +221,4 @@ All dependencies (Python 3.12, Java 21, tshark/mergecap, AWS CLI v2, zdns, Pytho
 | Network | inbound: the HTTP port (default 80); outbound: S3 endpoint of the `aggregated` store, GitHub during installation |
 | S3 | read-only keys for the `aggregated` store |
 
-nginx, PHP 8.3 with FPM and all PHP packages are installed by `install-viewer.sh`, see [Install → Viewer](viewer.md). The viewer is served over plain HTTP; HTTPS needs a reverse proxy in front of it.
+nginx and PHP-FPM 8.3 with the extensions `curl`, `xml` and `mbstring` you install yourself, see [Viewer → Software](viewer.md#software) (with links to the installation guides). The viewer is served over plain HTTP; HTTPS needs a reverse proxy in front of it.
