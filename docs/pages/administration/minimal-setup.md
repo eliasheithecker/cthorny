@@ -3,7 +3,7 @@
 This tutorial walks through a complete cthorny deployment from scratch with the smallest possible setup:
 
 - **one S3 storage** (any S3-compatible service, e.g. Ceph or MinIO) with three buckets,
-- **one Ubuntu 24.04 server** that runs Terraform, the analyser and the viewer,
+- **one Debian 13 server** that runs Terraform, the analyser and the viewer,
 - **one AWS account** in which the sensors run as spot instances.
 
 Each step only explains what is needed to get going and links to the main page for the details. At the end, one sensor collects data, the analyser evaluates it every night, the viewer shows the results, and interrupted sensors are replaced automatically twice a day.
@@ -18,7 +18,7 @@ flowchart LR
         DAY[("cthorny-daily")]
         AGG[("cthorny-aggregated")]
     end
-    subgraph SRV["Ubuntu server (server.example.org)"]
+    subgraph SRV["Debian server (server.example.org)"]
         TF["Terraform<br/>+ replenish timer"]
         AN["Analyser<br/>nightly timer"]
         V["Viewer<br/>nginx + PHP"]
@@ -40,7 +40,7 @@ The tutorial uses these values throughout. Replace them with your own.
 | Release | `v0.2.0` |
 | S3 endpoint | `https://s3.example.org`, region `us-east-1`, path-style |
 | Buckets | `cthorny-raw`, `cthorny-daily`, `cthorny-aggregated` |
-| Server | `server.example.org`, Ubuntu 24.04, 4 vCPU, 16 GiB RAM, 100 GiB disk, login user `ops` with sudo |
+| Server | `server.example.org`, Debian 13, 4 vCPU, 16 GiB RAM, 100 GiB disk, login user `ops` with sudo |
 | AWS | IAM user `cthorny-ops`, sensors in `eu-central-1` |
 | Install locations | `~/cthorny-terraform`, `/opt/cthorny-analyser`, `/opt/cthorny-viewer` |
 
@@ -55,7 +55,7 @@ Keep these two variables set in your shell; later steps use them.
 
 ## 1. Prepare the server
 
-For S3, AWS and the sensors you need the AWS CLI ([installation](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)), Terraform ([installation](https://developer.hashicorp.com/terraform/install)) and `jq` ([installation](https://jqlang.org/download/)). The software of the analyser and the viewer follows in steps 6 and 7. On Ubuntu 24.04:
+For S3, AWS and the sensors you need the AWS CLI ([installation](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)), Terraform ([installation](https://developer.hashicorp.com/terraform/install)) and `jq` ([installation](https://jqlang.org/download/)). The software of the analyser and the viewer follows in steps 6 and 7. On Debian 13:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y curl unzip jq gnupg
@@ -66,7 +66,7 @@ unzip -q /tmp/awscliv2.zip -d /tmp && sudo /tmp/aws/install
 
 # Terraform from the HashiCorp repository
 curl -fsSL https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp.gpg
-echo "deb [signed-by=/usr/share/keyrings/hashicorp.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" \
+echo "deb [signed-by=/usr/share/keyrings/hashicorp.gpg] https://apt.releases.hashicorp.com $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
   | sudo tee /etc/apt/sources.list.d/hashicorp.list
 sudo apt-get update && sudo apt-get install -y terraform
 ```
@@ -256,10 +256,10 @@ The first useful run is the night **after the first full UTC day** with sensor d
 
 The viewer reads `cthorny-aggregated` and shows the results as cards.
 
-**Software:** nginx and PHP-FPM 8.3, see [Viewer → Software](viewer.md#software):
+**Software:** nginx and PHP-FPM (8.4 on Debian 13), see [Viewer → Software](viewer.md#software):
 
 ```bash
-sudo apt-get install -y nginx php8.3-fpm php8.3-curl php8.3-xml php8.3-mbstring
+sudo apt-get install -y nginx php-fpm php-curl php-xml php-mbstring
 ```
 
 **Install** on port 80 (plain HTTP; for HTTPS, put a reverse proxy in front of it):

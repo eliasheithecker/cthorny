@@ -41,12 +41,12 @@ The timer runs on a Linux server with systemd, e.g. the [analyser server](../ana
 
 ## Setup {#setup}
 
-**1. Install the tools.** On Ubuntu, Terraform from the HashiCorp repository (other systems: [Terraform](https://developer.hashicorp.com/terraform/install), [jq](https://jqlang.org/download/)):
+**1. Install the tools.** On Debian 13 (or Ubuntu), Terraform from the HashiCorp repository (other systems: [Terraform](https://developer.hashicorp.com/terraform/install), [jq](https://jqlang.org/download/)):
 
 ```bash
 sudo apt-get install -y jq gnupg curl
 curl -fsSL https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp.gpg
-echo "deb [signed-by=/usr/share/keyrings/hashicorp.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" \
+echo "deb [signed-by=/usr/share/keyrings/hashicorp.gpg] https://apt.releases.hashicorp.com $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
   | sudo tee /etc/apt/sources.list.d/hashicorp.list
 sudo apt-get update && sudo apt-get install -y terraform
 ```

@@ -8,7 +8,7 @@ Everything else is up to you: the [software](#software) and the [config](#instal
 
 | What | Value | Why |
 |---|---|---|
-| Operating system | Linux with systemd; tested on **Ubuntu 24.04** | the commands below are for Ubuntu 24.04 |
+| Operating system | Linux with systemd; target system **Debian 13** | the commands below are for Debian 13 |
 | Access | root (sudo) | nginx config |
 | RAM, disk | small: a few hundred MiB; the cache holds the window files of the visited days | – |
 | S3 | read-only keys for the `aggregated` store of the analyser | `s3:GetObject` on the prefix, `s3:ListBucket` on the bucket |
@@ -21,13 +21,13 @@ The viewer can run on the same server as the [analyser](analyser.md). Both are i
 | Program | Version | Used for | Installation |
 |---|---|---|---|
 | nginx | – | web server | [nginx](https://nginx.org/en/linux_packages.html) |
-| PHP-FPM with the extensions `curl`, `xml`, `mbstring` | 8.3 (the script uses the socket `/run/php/php8.3-fpm.sock`) | the viewer, the AWS SDK | [PHP-FPM](https://www.php.net/manual/en/install.fpm.php) |
+| PHP-FPM with the extensions `curl`, `xml`, `mbstring` | ≥ 8.2, Debian 13: 8.4 (the script uses its socket, e.g. `/run/php/php8.4-fpm.sock`) | the viewer, the AWS SDK | [PHP-FPM](https://www.php.net/manual/en/install.fpm.php) |
 | `curl`, `tar` | – | the install script | preinstalled on most systems |
 
-On Ubuntu 24.04:
+On Debian 13 (`php-fpm` etc. install the PHP version of the distribution, 8.4):
 
 ```bash
-sudo apt-get install -y nginx php8.3-fpm php8.3-curl php8.3-xml php8.3-mbstring curl
+sudo apt-get install -y nginx php-fpm php-curl php-xml php-mbstring curl
 ```
 
 **Outbound network:** `github.com` and `objects.githubusercontent.com` (installation only), the S3 endpoint of the `aggregated` store.
@@ -52,7 +52,7 @@ sudo bash install-viewer.sh --dir /opt/cthorny-viewer
 The script:
 
 1. downloads `viewer.tar.gz` (including `vendor/` and the logos) and extracts it to `<dir>/app` (replacing an older version),
-2. creates the cache directory `<dir>/app/.cache` for `www-data`,
+2. finds the socket of the installed PHP-FPM (`/run/php/php*-fpm.sock`) and creates the cache directory `<dir>/app/.cache` for `www-data`,
 3. writes the nginx site `/etc/nginx/sites-available/cthorny-viewer` as the default server on the port, enables it and disables the nginx welcome page,
 4. checks the nginx config and reloads nginx.
 
@@ -79,7 +79,7 @@ The config is read on every request; there is nothing to restart. Open `http://<
 
 | Task | Command |
 |---|---|
-| status | `systemctl status nginx php8.3-fpm` |
+| status | `systemctl status nginx php8.4-fpm` |
 | errors of the viewer | `sudo tail -f /var/log/nginx/error.log` (PHP messages such as `[viewer] error <id>: …`) |
 | access log | `sudo tail -f /var/log/nginx/access.log` |
 | clear the cache | `sudo find /opt/cthorny-viewer/app/.cache -mindepth 1 -delete` |
@@ -123,7 +123,7 @@ Take the viewer offline (installation and config stay):
 sudo rm /etc/nginx/sites-enabled/cthorny-viewer && sudo systemctl reload nginx
 ```
 
-Bring it back with `sudo ln -s /etc/nginx/sites-available/cthorny-viewer /etc/nginx/sites-enabled/ && sudo systemctl reload nginx`. nginx and PHP-FPM keep running for other sites; stop them as well with `sudo systemctl disable --now nginx php8.3-fpm` if nothing else uses them.
+Bring it back with `sudo ln -s /etc/nginx/sites-available/cthorny-viewer /etc/nginx/sites-enabled/ && sudo systemctl reload nginx`. nginx and PHP-FPM keep running for other sites; stop them as well with `sudo systemctl disable --now nginx php8.4-fpm` if nothing else uses them.
 
 ## Uninstalling {#uninstall}
 

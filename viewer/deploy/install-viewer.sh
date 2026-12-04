@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installiert oder aktualisiert den cthorny-Viewer (Scanner-Quartett): lädt das Release nach <dir>/app
-# und richtet eine nginx-Site ein, die PHP über den PHP-FPM von Ubuntu ausführt (nur HTTP).
+# und richtet eine nginx-Site ein, die PHP über den PHP-FPM des Systems ausführt (nur HTTP).
 #
-# Vorher selbst installieren: nginx, php8.3-fpm mit php8.3-curl, php8.3-xml und php8.3-mbstring.
+# Vorher selbst installieren: nginx, php-fpm (PHP >= 8.2) mit php-curl, php-xml und php-mbstring.
 # Die Config gehört nach <dir>/config.yaml (Vorlage: viewer-config.example.yaml aus demselben Release),
 # lesbar für www-data.
 #
@@ -14,7 +14,6 @@ set -euo pipefail
 REPO=eliasheithecker/cthorny
 DEFAULT_VERSION="__VERSION__"   # setzt die CI auf den Tag des Release
 SITE=/etc/nginx/sites-available/cthorny-viewer
-FPM_SOCKET=/run/php/php8.3-fpm.sock
 
 dir="" version=$DEFAULT_VERSION port=80
 while [ $# -gt 0 ]; do
@@ -27,6 +26,10 @@ while [ $# -gt 0 ]; do
     esac
 done
 [ -n "$dir" ] || { echo "--dir fehlt (siehe -h)" >&2; exit 1; }
+
+# Socket des installierten PHP-FPM, z. B. /run/php/php8.4-fpm.sock (Debian 13)
+fpm_socket=$(echo /run/php/php*-fpm.sock)
+[ -S "$fpm_socket" ] || { echo "kein (oder mehr als ein) PHP-FPM-Socket unter /run/php/: php-fpm installieren" >&2; exit 1; }
 
 echo "==> Lade $version nach $dir/app"
 tmp=$(mktemp -d)
@@ -54,7 +57,7 @@ server {
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME \$document_root/index.php;
         fastcgi_param VIEWER_CONFIG $dir/config.yaml;
-        fastcgi_pass unix:$FPM_SOCKET;
+        fastcgi_pass unix:$fpm_socket;
     }
 }
 EOF

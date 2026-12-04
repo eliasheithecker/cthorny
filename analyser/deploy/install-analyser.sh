@@ -2,7 +2,7 @@
 # Installiert oder aktualisiert den cthorny-Analyser: lädt das Release nach <dir>/app, legt das venv an
 # und richtet einen systemd-Timer ein, der jeden Tag den Vortag (UTC) auswertet.
 #
-# Vorher selbst installieren: Python 3.12 mit venv, Java 21, tshark/mergecap, AWS CLI v2, zdns (im PATH).
+# Vorher selbst installieren: Python 3.11 bis 3.13 mit venv, Java 21, tshark/mergecap, AWS CLI v2, zdns (im PATH).
 # Die Config gehört nach <dir>/config.yaml (Vorlage: analyser-config.example.yaml aus demselben Release).
 #
 #   sudo bash install-analyser.sh --dir /opt/cthorny-analyser [--version v0.2.0] [--time 03:00] [--user cthorny]
