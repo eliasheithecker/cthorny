@@ -1,12 +1,11 @@
 # Pipelines
 
-Three GitHub Actions workflows live in `.github/workflows/`:
+Two GitHub Actions workflows live in `.github/workflows/`:
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| [`ci.yml`](#ci) | every push to a branch, every pull request, called by `release.yml` | lint, test and build thorny, the analyser, the viewer and the docs |
-| [`release.yml`](release.md#what-the-action-does) | pushing a tag `v*` | runs `ci.yml`, builds all components, publishes one GitHub release |
-| [`docs-pages.yml`](#docs-pages) | push to `main` that touches `docs/`, or by hand | builds the docs and publishes them to GitHub Pages |
+| [`ci.yml`](#ci) | every push to a branch, every pull request, called by `release.yml` | lint, test, build and pack thorny, the analyser, the viewer and the docs |
+| [`release.yml`](release.md#what-the-action-does) | pushing a tag `v*` | runs `ci.yml` with the tag, publishes the packed assets as one GitHub release and the docs to [GitHub Pages](#docs-pages) |
 
 ```mermaid
 flowchart LR
@@ -14,7 +13,7 @@ flowchart LR
     T[git push tag v*] --> R[release.yml]
     R -->|workflow_call| CI
     R --> REL[(GitHub release)]
-    M[push to main, docs/] --> D[docs-pages.yml] --> GP[(GitHub Pages)]
+    R --> GP[(GitHub Pages)]
 ```
 
 ## CI {#ci}
@@ -30,19 +29,23 @@ flowchart LR
 | | build | `make release` | the static Linux binaries for amd64/arm64 do not build |
 | | shell | `shellcheck --severity=warning` on `deploy/**/*.sh` | warnings or errors in the deploy scripts |
 | | Terraform | `terraform fmt -check`, `terraform init -backend=false`, `terraform validate` in `deploy/aws-spot-one-time` | unformatted or invalid Terraform |
+| | package | `thorny-terraform.tar.gz` from the tracked files of `deploy/aws-spot-one-time` | the folder cannot be packed or the tag cannot be set |
 | **analyser** | lint | [ruff](https://docs.astral.sh/ruff/) `check`, rules in `[tool.ruff]` of `analyser/pyproject.toml` | any finding |
 | | import check | `python src/main.py --help` | a module cannot be imported (dependency missing, syntax error) |
 | | test | `python -m unittest discover -s src` | a test fails (no tests found is fine) |
 | | shell | `shellcheck --severity=warning` on `scripts/*.sh` and `deploy/*.sh` | warnings or errors |
 | | install script | `bash deploy/install-analyser.sh -h` | the script does not even start |
+| | package | `analyser.tar.gz`, `install-analyser.sh`, config template | packing fails |
 | **viewer** | composer | `composer validate --strict`, `composer install` | `composer.lock` out of sync with `composer.json`, or dependencies not installable with PHP 8.3 |
 | | syntax | `make lint` (`php -l` on all PHP files) | syntax errors |
-| | smoke test | config check of `install-viewer.sh`, then `php -S` with an unreachable bucket: a CSS file must be served, `/` must render the error page (500) | autoloading, config loading or templates broken |
 | | shell | `shellcheck --severity=warning deploy/*.sh` | warnings or errors |
 | | install script | `bash deploy/install-viewer.sh -h` | the script does not even start |
+| | package | `viewer.tar.gz` (`composer install --no-dev`, logos), `install-viewer.sh`, config template | packing fails |
 | **docs** | build | `make -C docs build` (`mkdocs build --strict`) | broken links, missing pages in the nav, warnings |
 
 The analyser job uses Python 3.12 and Java 21, the viewer job PHP 8.3: the same versions as an installation on Ubuntu 24.04. `viewer/composer.json` pins the platform to PHP 8.3 (`config.platform.php`), so `composer update` never locks packages that need a newer PHP.
+
+Every run packs the release assets into `<component>/dist/`, with the placeholder version `v0.0.0-dev`. So anything a release could fail on already fails in the pull request. Only when `release.yml` calls `ci.yml` with a tag (input `tag`) are the assets built with that version and uploaded as artifacts.
 
 Tag pushes do not start `ci.yml` directly (`branches: ["**"]`); `release.yml` calls it instead, so the checks run once per tag.
 
@@ -68,6 +71,11 @@ Every exception is documented in the config file where it is made:
 
 ## Docs Pages {#docs-pages}
 
-`docs-pages.yml` builds the site with `make -C docs build` and deploys it to GitHub Pages. It only runs for `main`; on other branches, the `docs` job of `ci.yml` checks the build without publishing it.
+The docs are only published with a release. The `docs` job of `ci.yml` builds the site with `make -C docs build` on every push; called by `release.yml` it builds it with the tag and uploads it (kept for one day). After the GitHub release exists, the `pages` job of `release.yml` deploys it. GitHub Pages therefore always shows the docs of the latest release, also for pre-releases.
 
-One-time setup in the repo: *Settings → Pages → Build and deployment → Source: "GitHub Actions"*.
+The header shows which docs these are: below the GitHub link stands the release tag, e.g. `v0.2.0`, or *development version* for local builds and CI builds of branches. The tag comes from the environment variable `CTHORNY_VERSION` (`extra.cthorny_version` in `docs/mkdocs.yml`, shown by `docs/overrides/partials/source.html`), e.g. `CTHORNY_VERSION=v0.2.0 make -C docs run`. The stars, forks and latest release that Material would otherwise load from GitHub are not shown there, so the tag cannot be confused with the latest release on GitHub.
+
+One-time setup in the repo:
+
+- *Settings → Pages → Build and deployment → Source: "GitHub Actions"*,
+- *Settings → Environments → github-pages → Deployment branches and tags*: add the tag rule `v*`. By default only the default branch may deploy to Pages, so the `pages` job would fail for a tag.

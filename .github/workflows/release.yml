@@ -1,11 +1,13 @@
-# Builds one release for all components when a tag "v*" is pushed, e.g.:
+# Publishes one release for all components when a tag "v*" is pushed, e.g.:
 #   git tag v0.2.0 && git push origin v0.2.0
 # Tags with a suffix (v0.2.0-rc.1) become pre-releases.
 #
 # Asset names carry no version: the tag is already part of the download URL
 #   https://github.com/eliasheithecker/cthorny/releases/download/<tag>/<asset>
-# Each component has its own build job and its own install script; publish collects them all.
-# A new component is a further build-* job plus an entry in publish.needs.
+# ci.yml builds, checks and packs everything (the same steps as on every push and pull request);
+# called with the tag, it uploads the assets of each component and the docs site.
+# publish creates the GitHub release from the assets, then pages deploys the docs of this tag.
+# The docs on GitHub Pages are therefore always those of the latest release.
 name: release
 
 on:
@@ -15,137 +17,14 @@ on:
 permissions:
   contents: read
 
-env:
-  # zdns for the analyser (github.com/zmap/zdns), built from this tag
-  ZDNS_VERSION: v2.1.1
-
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
-
-  # thorny: binaries and sensor config, downloaded by thorny/deploy/startup.sh under exactly these names
-  build-thorny:
-    needs: ci
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: thorny
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: thorny/go.mod
-          cache-dependency-path: thorny/go.sum
-
-      - name: Build
-        run: make release
-
-      # Terraform deployment as a standalone folder (no repo clone needed on the operator machine):
-      # tracked files of deploy/aws-spot-one-time, with this tag as thorny_version in the tfvars template
-      - name: Package Terraform
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          mkdir -p stage-tf
-          git archive --format=tar HEAD:thorny/deploy/aws-spot-one-time | tar -x -C stage-tf
-          sed -i "s/^thorny_version = .*/thorny_version = \"$TAG\"/" stage-tf/terraform.tfvars.example
-          grep -q "^thorny_version = \"$TAG\"" stage-tf/terraform.tfvars.example
-          test -x stage-tf/replenish.sh && test -x stage-tf/teardown-all.sh
-          tar -czf dist/thorny-terraform.tar.gz -C stage-tf .
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: thorny
-          path: |
-            thorny/dist/thorny-linux-amd64
-            thorny/dist/thorny-linux-arm64
-            thorny/dist/aws-config.yaml
-            thorny/dist/thorny-terraform.tar.gz
-          if-no-files-found: error
-
-  # analyser: source tarball, install script, config template and zdns
-  build-analyser:
-    needs: ci
-    runs-on: ubuntu-latest
-    env:
-      TAG: ${{ github.ref_name }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Package
-        run: |
-          mkdir -p stage dist
-          # tracked files only; entries marked export-ignore in analyser/.gitattributes are left out
-          git archive --format=tar HEAD analyser | tar -x -C stage
-          # the version comes from the tag (v0.2.0-rc.1 -> 0.2.0-rc.1, pip normalises it to 0.2.0rc1)
-          sed -i "s/^version = .*/version = \"${TAG#v}\"/" stage/analyser/pyproject.toml
-          grep -q "^version = \"${TAG#v}\"" stage/analyser/pyproject.toml
-          tar -czf dist/analyser.tar.gz -C stage/analyser .
-          # install script with this tag as its default version
-          sed "s/__VERSION__/$TAG/" analyser/deploy/install-analyser.sh > dist/install-analyser.sh
-          grep -q "^DEFAULT_VERSION=\"$TAG\"" dist/install-analyser.sh
-          cp analyser/config.example.yaml dist/analyser-config.example.yaml
-
-      - name: Fetch zdns ${{ env.ZDNS_VERSION }}
-        run: git clone --quiet --depth 1 --branch "$ZDNS_VERSION" https://github.com/zmap/zdns.git zdns-src
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: zdns-src/go.mod
-          cache: false
-
-      - name: Build zdns
-        working-directory: zdns-src
-        run: |
-          for arch in amd64 arm64; do
-            CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "../dist/zdns-linux-$arch" .
-          done
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: analyser
-          path: dist/*
-          if-no-files-found: error
-
-  # viewer: ready-to-run tarball (vendor/ and logos included), install script and config template
-  build-viewer:
-    needs: ci
-    runs-on: ubuntu-latest
-    env:
-      TAG: ${{ github.ref_name }}
-    steps:
-      - uses: actions/checkout@v4
-
-      # PHP of Ubuntu 24.04, the target of install-viewer.sh
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.3"
-          tools: composer:v2
-
-      - name: Package
-        run: |
-          mkdir -p stage dist
-          # tracked files only (config.yaml, .cache and vendor/ are not in Git)
-          git archive --format=tar HEAD viewer | tar -x -C stage
-          # dependencies without dev packages, logos from assets/ (make assets)
-          composer install --working-dir=stage/viewer --no-dev --no-interaction --no-progress --optimize-autoloader
-          make -C viewer assets
-          cp -r viewer/public/assets stage/viewer/public/assets
-          tar -czf dist/viewer.tar.gz -C stage/viewer .
-          # install script with this tag as its default version
-          sed "s/__VERSION__/$TAG/" viewer/deploy/install-viewer.sh > dist/install-viewer.sh
-          grep -q "^DEFAULT_VERSION=\"$TAG\"" dist/install-viewer.sh
-          cp viewer/config.example.yaml dist/viewer-config.example.yaml
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: viewer
-          path: dist/*
-          if-no-files-found: error
+    with:
+      tag: ${{ github.ref_name }}
 
   publish:
-    needs: [build-thorny, build-analyser, build-viewer]
+    needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the release and upload assets
@@ -156,12 +35,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: assets-*   # not the docs site (github-pages)
           path: dist
           merge-multiple: true
 
       - name: Publish release
         run: |
-          (cd dist && sha256sum -- * > SHA256SUMS)   # install scripts verify their downloads against it
           ls -l dist
           flags=()
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || flags+=(--prerelease)
@@ -171,9 +50,28 @@ jobs:
           |---|---|---|
           | thorny | \`thorny-linux-amd64\`, \`thorny-linux-arm64\`, \`aws-config.yaml\` | sensors load them at boot: set \`thorny_version = "$TAG"\` (Terraform) or \`THORNY_VERSION=$TAG\` |
           | thorny (Terraform) | \`thorny-terraform.tar.gz\` | \`mkdir cthorny-terraform && curl -fsSL $base/thorny-terraform.tar.gz \| tar -xz -C cthorny-terraform\`, then fill in \`terraform.tfvars\` |
-          | analyser | \`analyser.tar.gz\`, \`zdns-linux-amd64\`, \`zdns-linux-arm64\` | \`curl -fLO $base/analyser-config.example.yaml\` and \`curl -fLO $base/install-analyser.sh\`, then \`sudo bash install-analyser.sh --config config.yaml --dir /opt/cthorny-analyser\` |
-          | viewer | \`viewer.tar.gz\` | \`curl -fLO $base/viewer-config.example.yaml\` and \`curl -fLO $base/install-viewer.sh\`, then \`sudo bash install-viewer.sh --config config.yaml --dir /opt/cthorny-viewer\` |
+          | analyser | \`analyser.tar.gz\` | install [zdns](https://github.com/zmap/zdns) yourself (e.g. to \`/usr/local/bin/zdns\`), \`curl -fLO $base/analyser-config.example.yaml\` and \`curl -fLO $base/install-analyser.sh\`, then \`sudo bash install-analyser.sh --dir /opt/cthorny-analyser\` and put the config to \`/opt/cthorny-analyser/config.yaml\` |
+          | viewer | \`viewer.tar.gz\` | \`curl -fLO $base/viewer-config.example.yaml\` and \`curl -fLO $base/install-viewer.sh\`, then \`sudo bash install-viewer.sh --dir /opt/cthorny-viewer\` and put the config to \`/opt/cthorny-viewer/config.yaml\` |
 
           Documentation: https://eliasheithecker.github.io/cthorny/administration/
           EOF
           gh release create "$TAG" dist/* --title "$TAG" --notes-file notes.md --generate-notes "${flags[@]}"
+
+  # docs site built by ci.yml (with the tag in the header) to GitHub Pages, only after the release exists.
+  # One-time setup: Settings → Pages → Source: "GitHub Actions", and in Settings → Environments → github-pages
+  # allow the tags v* to deploy (by default only the default branch may).
+  pages:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write      # deploy to GitHub Pages
+      id-token: write   # verify the deployment origin
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

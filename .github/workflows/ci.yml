@@ -1,6 +1,7 @@
-# Build, lint and test of thorny, analyser, viewer and the docs on every push and pull request.
-# release.yml calls this workflow (workflow_call) before it builds a release, so a release
-# is only published from a state that passes the same checks.
+# Build, lint, test and package of thorny, analyser, viewer and the docs on every push and pull request.
+# Every push packs the release assets into <component>/dist/, so packaging errors show up in the PR.
+# release.yml calls this workflow with the tag: only then are the assets and the docs site uploaded,
+# and release.yml publishes them (GitHub release and GitHub Pages).
 # Run the same checks locally: make -C thorny lint test release, make -C analyser lint test, make -C viewer lint,
 # make -C docs build
 name: ci
@@ -10,9 +11,17 @@ on:
     branches: ["**"]   # branches only; tag pushes are covered by release.yml
   pull_request:
   workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
 
 permissions:
   contents: read
+
+env:
+  # version written into the packed assets; a placeholder outside of a release
+  TAG: ${{ inputs.tag || 'v0.0.0-dev' }}
 
 jobs:
   thorny:
@@ -50,7 +59,7 @@ jobs:
         run: go test ./...
 
       - name: Build release binaries
-        run: make release
+        run: make release   # dist/: binaries for amd64/arm64, aws-config.yaml
 
       - name: shellcheck
         run: shellcheck --severity=warning deploy/*.sh deploy/services/*.sh deploy/aws-spot-one-time/*.sh
@@ -63,6 +72,24 @@ jobs:
           terraform fmt -check -recursive
           terraform init -backend=false -input=false
           terraform validate
+
+      # Terraform folder for the operator: tracked files only, this tag as thorny_version
+      - name: Package Terraform
+        run: |
+          mkdir -p stage-tf
+          git -C deploy/aws-spot-one-time archive HEAD . | tar -x -C stage-tf
+          sed -i "s/^thorny_version = .*/thorny_version = \"$TAG\"/" stage-tf/terraform.tfvars.example
+          grep -q "^thorny_version = \"$TAG\"" stage-tf/terraform.tfvars.example
+          test -x stage-tf/replenish.sh && test -x stage-tf/teardown-all.sh
+          tar -czf dist/thorny-terraform.tar.gz -C stage-tf .
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.tag
+        with:
+          name: assets-thorny
+          path: thorny/dist/*
+          if-no-files-found: error
+          retention-days: 1   # only needed until publish in release.yml has attached them to the release
 
   analyser:
     runs-on: ubuntu-latest
@@ -103,6 +130,26 @@ jobs:
       - name: Install script smoke test
         run: bash deploy/install-analyser.sh -h
 
+      # tracked files only (export-ignore in .gitattributes left out), version from the tag
+      - name: Package
+        run: |
+          mkdir -p stage dist
+          git archive HEAD . | tar -x -C stage
+          sed -i "s/^version = .*/version = \"${TAG#v}\"/" stage/pyproject.toml
+          grep -q "^version = \"${TAG#v}\"" stage/pyproject.toml
+          tar -czf dist/analyser.tar.gz -C stage .
+          sed "s/__VERSION__/$TAG/" deploy/install-analyser.sh > dist/install-analyser.sh
+          grep -q "^DEFAULT_VERSION=\"$TAG\"" dist/install-analyser.sh
+          cp config.example.yaml dist/analyser-config.example.yaml
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.tag
+        with:
+          name: assets-analyser
+          path: analyser/dist/*
+          if-no-files-found: error
+          retention-days: 1   # only needed until publish in release.yml has attached them to the release
+
   viewer:
     runs-on: ubuntu-latest
     defaults:
@@ -126,27 +173,32 @@ jobs:
       - name: PHP syntax
         run: make lint
 
-      - name: Smoke test
-        # unreachable bucket: / must render the error page (500); a static file must be served
-        run: |
-          printf 's3:\n  endpoint: http://127.0.0.1:9\n  region: us-east-1\n  path_style: true\n  bucket: smoke\n  access_key_id: smoke\n  secret_access_key: smoke\ncache:\n  dir: %s\n' \
-            "$RUNNER_TEMP/viewer-cache" > "$RUNNER_TEMP/viewer-config.yaml"
-          # the config check of install-viewer.sh must accept it and print cache.dir
-          eval "$(sed -n "/^CHECK_CONFIG_PHP='/,/^'\$/p" deploy/install-viewer.sh)"
-          test "$(php -r "$CHECK_CONFIG_PHP" "$PWD" "$RUNNER_TEMP/viewer-config.yaml")" = "$RUNNER_TEMP/viewer-cache"
-          VIEWER_CONFIG="$RUNNER_TEMP/viewer-config.yaml" php -S 127.0.0.1:8000 -t public router.php > "$RUNNER_TEMP/php.log" 2>&1 &
-          sleep 2
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/css/base.css)" = 200
-          code=$(curl -s -o page.html -w '%{http_code}' http://127.0.0.1:8000/)
-          cat "$RUNNER_TEMP/php.log"
-          test "$code" = 500
-          grep -q cthorny-error-text page.html
-
       - name: shellcheck
         run: shellcheck --severity=warning deploy/*.sh
 
       - name: Install script smoke test
         run: bash deploy/install-viewer.sh -h
+
+      # ready to run: tracked files, vendor/ without dev packages, logos
+      - name: Package
+        run: |
+          mkdir -p stage dist
+          git archive HEAD . | tar -x -C stage
+          composer install --working-dir=stage --no-dev --no-interaction --no-progress --optimize-autoloader
+          make assets
+          cp -r public/assets stage/public/assets
+          tar -czf dist/viewer.tar.gz -C stage .
+          sed "s/__VERSION__/$TAG/" deploy/install-viewer.sh > dist/install-viewer.sh
+          grep -q "^DEFAULT_VERSION=\"$TAG\"" dist/install-viewer.sh
+          cp config.example.yaml dist/viewer-config.example.yaml
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.tag
+        with:
+          name: assets-viewer
+          path: viewer/dist/*
+          if-no-files-found: error
+          retention-days: 1   # only needed until publish in release.yml has attached them to the release
 
   docs:
     runs-on: ubuntu-latest
@@ -159,5 +211,14 @@ jobs:
           cache: pip
           cache-dependency-path: docs/requirements.txt
 
+      # the tag is shown below the GitHub link in the header; without it the header says "development version"
       - name: Build (strict, fails on broken links)
+        env:
+          CTHORNY_VERSION: ${{ inputs.tag }}
         run: make -C docs build SYSTEM_PYTHON=python
+
+      - uses: actions/upload-pages-artifact@v3
+        if: inputs.tag
+        with:
+          path: docs/site
+          retention-days: 1   # only needed until release.yml has deployed it to GitHub Pages

@@ -97,6 +97,9 @@ theme:
     - content.tabs.link
 
 extra:
+  # release tag of these docs, shown below the GitHub link in the header (overrides/partials/source.html);
+  # ci.yml sets it for a release, empty = development version
+  cthorny_version: !ENV [CTHORNY_VERSION, ""]
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/eliasheithecker/cthorny

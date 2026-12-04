@@ -314,16 +314,19 @@ The same procedure applies when S3 values or the webhook password change, e.g. w
 
 Change `ssh_public_key` and run a plan. In the plan, only the key pairs should be `must be replaced`, not the instances. Running instances keep the old key, because it is only installed on the first boot. Only new instances get the new one. So only delete the old private key once all sensors have been replaced.
 
-## Tearing down
+## Tearing down {#tearing-down}
 
-1. `./teardown-all.sh ~/.ssh/cthorny` and check that every sensor reports `ok`.
-2. Tear down:
+Stops and deletes all sensors. The data in the bucket stays.
+
+1. If [automatic replenishment](replenish.md) is set up, stop its timer first ([Stopping](replenish.md#stop)); otherwise it launches the sensors again after the destroy.
+2. `./teardown-all.sh ~/.ssh/cthorny` and check that every sensor reports `ok`.
+3. Tear down:
    ```bash
    terraform plan -destroy -out=destroy.tfplan    # shows "0 to add, 0 to change, N to destroy"
    terraform apply destroy.tfplan
    ```
-3. Check that nothing is left: `terraform state list` outputs nothing.
-4. In the bucket, every lifecycle has a `termination.txt`.
+4. Check that nothing is left: `terraform state list` outputs nothing.
+5. In the bucket, every lifecycle has a `termination.txt`.
 
 The one-time spot requests end with the instances, and the volumes are deleted along with them. Only the folder with `terraform.tfvars` should remain for the next deployment.
 

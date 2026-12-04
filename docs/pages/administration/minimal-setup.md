@@ -55,7 +55,7 @@ Keep these two variables set in your shell; later steps use them.
 
 ## 1. Prepare the server
 
-The analyser and viewer install scripts set up their own dependencies. For the steps before that you need the AWS CLI (for S3 and AWS), Terraform and `jq`:
+For S3, AWS and the sensors you need the AWS CLI ([installation](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)), Terraform ([installation](https://developer.hashicorp.com/terraform/install)) and `jq` ([installation](https://jqlang.org/download/)). The software of the analyser and the viewer follows in steps 6 and 7. On Ubuntu 24.04:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y curl unzip jq gnupg
@@ -192,7 +192,7 @@ AWS can reclaim a spot instance at any time; the sensor uploads its data and ter
 ```bash
 cd ~/cthorny-terraform
 ./replenish.sh --dry-run                                  # "nothing to do: all sensors are running"
-sudo ./replenish.sh --install-timer --times 06:00,18:00   # UTC, runs as ops
+sudo ./replenish.sh --install-timer                       # 06:00 and 18:00 UTC, runs as ops
 ```
 
 Details and operation: [Automatic replenishment](thorny/replenish.md).
@@ -201,16 +201,28 @@ Details and operation: [Automatic replenishment](thorny/replenish.md).
 
 The analyser runs every night and evaluates the previous UTC day: it reads `cthorny-raw` and writes `cthorny-daily` and `cthorny-aggregated`.
 
+**Software:** the install script installs nothing. Install Python, Java, tshark and the AWS CLI, and build zdns and copy it to `/usr/local/bin/zdns`, as described in [Analyser → Software](analyser.md#software).
+
+**Install** with a nightly run at 03:00 UTC:
+
+```bash
+cd ~ && curl -fLO $BASE/install-analyser.sh
+sudo bash install-analyser.sh --dir /opt/cthorny-analyser --time 03:00
+```
+
+The script downloads the analyser, creates its venv and the user `cthorny`, and sets up the timer. Details: [Install → Analyser](analyser.md).
+
 **Config** from the same release (the analyser rejects keys that do not belong to its version):
 
 ```bash
-cd ~ && curl -fLO $BASE/analyser-config.example.yaml
-cp analyser-config.example.yaml analyser-config.yaml
+curl -fLO $BASE/analyser-config.example.yaml
+sudo install -m 600 -o cthorny -g cthorny analyser-config.example.yaml /opt/cthorny-analyser/config.yaml
+sudoedit /opt/cthorny-analyser/config.yaml
 ```
 
 Fill in the three stores with the analyser keys; everything else can stay at the defaults:
 
-```yaml title="~/analyser-config.yaml (s3 section)"
+```yaml title="/opt/cthorny-analyser/config.yaml (s3 section)"
 s3:
   raw:
     endpoint: https://s3.example.org
@@ -238,28 +250,34 @@ s3:
     secret_access_key: "<analyser secret key>"
 ```
 
-**Install** with a nightly run at 03:00 UTC:
-
-```bash
-curl -fLO $BASE/install-analyser.sh
-sudo bash install-analyser.sh --config ~/analyser-config.yaml --dir /opt/cthorny-analyser --time 03:00
-rm ~/analyser-config.yaml     # the installed copy is /opt/cthorny-analyser/config.yaml
-```
-
-The script installs Python, Java, tshark and zdns, creates the user `cthorny`, validates the config and sets up the timer. Details: [Install → Analyser](analyser.md).
-
-The first useful run is the night **after the first full UTC day** with sensor data. You do not have to do anything for it; to analyse a day by hand: `sudo -u cthorny /opt/cthorny-analyser/run.sh --date 2026-12-04`.
+The first useful run is the night **after the first full UTC day** with sensor data. You do not have to do anything for it; to analyse a day by hand, see [Analyser → Operation](analyser.md#operation).
 
 ## 7. Install the viewer
 
 The viewer reads `cthorny-aggregated` and shows the results as cards.
 
+**Software:** nginx and PHP-FPM 8.3, see [Viewer → Software](viewer.md#software):
+
 ```bash
-cd ~ && curl -fLO $BASE/viewer-config.example.yaml
-cp viewer-config.example.yaml viewer-config.yaml
+sudo apt-get install -y nginx php8.3-fpm php8.3-curl php8.3-xml php8.3-mbstring
 ```
 
-```yaml title="~/viewer-config.yaml (s3 section)"
+**Install** on port 80 (plain HTTP; for HTTPS, put a reverse proxy in front of it):
+
+```bash
+cd ~ && curl -fLO $BASE/install-viewer.sh
+sudo bash install-viewer.sh --dir /opt/cthorny-viewer
+```
+
+**Config** from the same release:
+
+```bash
+curl -fLO $BASE/viewer-config.example.yaml
+sudo install -m 640 -o root -g www-data viewer-config.example.yaml /opt/cthorny-viewer/config.yaml
+sudoedit /opt/cthorny-viewer/config.yaml
+```
+
+```yaml title="/opt/cthorny-viewer/config.yaml (s3 section)"
 s3:
   endpoint: https://s3.example.org
   region: us-east-1
@@ -270,18 +288,10 @@ s3:
   secret_access_key: "<viewer secret key>"
 ```
 
-Leave the `cache` section as it is.
-
-```bash
-curl -fLO $BASE/install-viewer.sh
-sudo bash install-viewer.sh --config ~/viewer-config.yaml --dir /opt/cthorny-viewer --server-name server.example.org
-rm ~/viewer-config.yaml
-```
-
-The script installs nginx and PHP-FPM and serves the viewer on port 80 over plain HTTP; for HTTPS, put a reverse proxy in front of it. Details: [Install → Viewer](viewer.md).
+Leave the `cache` section as it is. Details: [Install → Viewer](viewer.md).
 
 !!! note "Error page until the first analysis"
-    As long as `cthorny-aggregated` is empty, the viewer shows its error page and the install script warns that `/` answers with `500`. This is expected; after the first analyser run, `http://server.example.org/` shows the cards.
+    As long as `cthorny-aggregated` is empty, the viewer shows its error page. This is expected; after the first analyser run, `http://server.example.org/` shows the cards.
 
 ## 8. Check after the first night
 
@@ -300,7 +310,7 @@ The script installs nginx and PHP-FPM and serves the viewer on port 80 over plai
 | sensor | AWS spot instance in `eu-central-1` | permanently, uploads every 10 min | console log, `ssh -i ~/.ssh/cthorny -p 28763 ubuntu@<ip>` |
 | replenish | server, `~/cthorny-terraform`, user `ops` | 06:00 and 18:00 UTC | `journalctl -u cthorny-replenish` |
 | analyser | server, `/opt/cthorny-analyser`, user `cthorny` | 03:00 UTC | `journalctl -u cthorny-analyser` |
-| viewer | server, `/opt/cthorny-viewer`, nginx + PHP-FPM, user `cthorny-viewer` | on request | `/var/log/nginx/error.log` |
+| viewer | server, `/opt/cthorny-viewer`, nginx + PHP-FPM, user `www-data` | on request | `/var/log/nginx/error.log` |
 
 ## Next steps
 
@@ -309,5 +319,17 @@ The script installs nginx and PHP-FPM and serves the viewer on port 80 over plai
 | add sensors or regions | change `instances`, then plan and apply: [Terraform → Changes](thorny/aws-spot-terraform.md#changes) |
 | upgrade to a new release | sensors: [New thorny version](thorny/aws-spot-terraform.md#new-thorny-version) · analyser: [Upgrading](analyser.md#upgrade) · viewer: [Upgrading](viewer.md#upgrade) |
 | understand a plan before applying it | [Read the plan before applying it](thorny/aws-spot-terraform.md#read-the-plan) |
-| stop everything | `./teardown-all.sh ~/.ssh/cthorny`, then `terraform destroy`: [Terraform → Tearing down](thorny/aws-spot-terraform.md#tearing-down) · uninstall analyser and viewer with `--uninstall` |
+| stop or remove everything | [Shutting everything down](#shut-down) |
 | understand how it works | [Architecture](../developer/architecture/index.md) |
+
+## Shutting everything down {#shut-down}
+
+In this order, each on its detail page:
+
+1. **Replenish timer:** [stop it](thorny/replenish.md#stop) first, otherwise it relaunches the sensors.
+2. **Sensors:** [tear them down](thorny/aws-spot-terraform.md#tearing-down) (`teardown-all.sh`, then destroy); their last data is uploaded before.
+3. **Analyser:** [pause](analyser.md#stop) or [uninstall](analyser.md#uninstall) it, e.g. after it has analysed the last day.
+4. **Viewer:** [take it offline](viewer.md#stop) or [uninstall](viewer.md#uninstall) it.
+5. **Buckets:** the data stays in S3. Delete the buckets yourself if you no longer need it.
+
+To only pause the project, do steps 1 to 3 with *pause* for the analyser: without sensors there are no AWS costs and no new data to analyse, and the viewer keeps showing the existing results.
