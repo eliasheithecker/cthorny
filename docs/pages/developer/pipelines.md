@@ -36,14 +36,14 @@ flowchart LR
 | | shell | `shellcheck --severity=warning` on `scripts/*.sh` and `deploy/*.sh` | warnings or errors |
 | | install script | `bash deploy/install-analyser.sh -h` | the script does not even start |
 | | package | `analyser.tar.gz`, `install-analyser.sh`, config template | packing fails |
-| **viewer** | composer | `composer validate --strict`, `composer install` | `composer.lock` out of sync with `composer.json`, or dependencies not installable with PHP 8.3 |
+| **viewer** | composer | `composer validate --strict`, `composer install` | `composer.lock` out of sync with `composer.json`, or dependencies not installable with PHP 8.4 |
 | | syntax | `make lint` (`php -l` on all PHP files) | syntax errors |
 | | shell | `shellcheck --severity=warning deploy/*.sh` | warnings or errors |
 | | install script | `bash deploy/install-viewer.sh -h` | the script does not even start |
 | | package | `viewer.tar.gz` (`composer install --no-dev`, logos), `install-viewer.sh`, config template | packing fails |
 | **docs** | build | `make -C docs build` (`mkdocs build --strict`) | broken links, missing pages in the nav, warnings |
 
-The analyser job uses Python 3.12 and Java 21, the viewer job PHP 8.3: the same versions as an installation on Ubuntu 24.04. `viewer/composer.json` pins the platform to PHP 8.3 (`config.platform.php`), so `composer update` never locks packages that need a newer PHP.
+The analyser job uses Python 3.13 and Java 21, the viewer job PHP 8.4: the same versions as an installation on Debian 13. `viewer/composer.json` pins the platform to PHP 8.3 (`config.platform.php`), the oldest supported PHP, so `composer update` never locks packages that need a newer PHP.
 
 Every run packs the release assets into `<component>/dist/`, with the placeholder version `v0.0.0-dev`. So anything a release could fail on already fails in the pull request. Only when `release.yml` calls `ci.yml` with a tag (input `tag`) are the assets built with that version and uploaded as artifacts.
 
@@ -54,7 +54,7 @@ Tag pushes do not start `ci.yml` directly (`branches: ["**"]`); `release.yml` ca
 | Component | Command | Needs |
 |---|---|---|
 | thorny | `make -C thorny lint test release` | Go, golangci-lint, shellcheck, terraform |
-| analyser | `make -C analyser lint test` | Python 3.12, shellcheck (ruff is installed into `analyser/.venv`) |
+| analyser | `make -C analyser lint test` | Python 3.11 to 3.13 (the Makefile uses `python3.12`, override with `SYSTEM_PYTHON=`), shellcheck (ruff is installed into `analyser/.venv`) |
 | viewer | `make -C viewer lint` | PHP (otherwise Docker), shellcheck optional |
 | docs | `make -C docs build` | Python 3 |
 

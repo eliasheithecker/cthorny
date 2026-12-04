@@ -19,12 +19,12 @@ The same checks run in the [CI](pipelines.md#ci) on every push.
 | golangci-lint | v2 | `make -C thorny lint` | `brew install golangci-lint` |
 | shellcheck | – | `make -C thorny lint`, `make -C analyser lint` | `brew install shellcheck` |
 | Terraform | ≥ 1.6 | `make -C thorny lint`, Terraform method | `brew tap hashicorp/tap && brew install hashicorp/tap/terraform` |
-| Python | 3.11 or 3.12 for the analyser, 3 for the docs | analyser, docs | `brew install python@3.12` |
+| Python | 3.11 to 3.13 for the analyser, 3 for the docs | analyser, docs | `brew install python@3.12` |
 | Java | 17 or 21 | Spark (analyser) | `brew install openjdk@21` |
 | AWS CLI | v2 | analyser (S3 transfers) | `brew install awscli` |
 | zdns | – | analyser (rDNS) | `go install github.com/zmap/zdns/v2@latest` |
 | tshark, mergecap | from Wireshark | analyser (pcap) | `brew install wireshark` |
-| PHP, Composer | ≥ 8.2 (servers: 8.3), 2 | viewer; without them the viewer Makefile uses Docker (`php:8.4-cli`, `composer:2`) | `brew install php composer` |
+| PHP, Composer | ≥ 8.2 (servers: 8.4), 2 | viewer; without them the viewer Makefile uses Docker (`php:8.4-cli`, `composer:2`) | `brew install php composer` |
 | Docker with Compose | Compose ≥ 2.30 (`post_start`) | [thorny local test](thorny-local.md) | Docker Desktop |
 | make, git | – | everything | Xcode command line tools |
 

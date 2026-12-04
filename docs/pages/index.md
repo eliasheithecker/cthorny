@@ -36,7 +36,7 @@ flowchart LR
 
     ---
 
-    Installing and running cthorny from a release: Terraform launches the sensors in any AWS regions, an install script sets up the nightly analyser on an Ubuntu server.
+    Installing and running cthorny from a release: Terraform launches the sensors in any AWS regions, an install script sets up the nightly analyser on a Debian server.
 
     [:octicons-arrow-right-24: Administration](administration/index.md)
 

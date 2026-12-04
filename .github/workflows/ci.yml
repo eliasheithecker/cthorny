@@ -101,7 +101,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"   # Python of Debian 13, the target of install-analyser.sh
           cache: pip
           cache-dependency-path: analyser/pyproject.toml
 
@@ -158,10 +158,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # PHP of Ubuntu 24.04, the target of install-viewer.sh
+      # PHP of Debian 13, the target of install-viewer.sh
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.3"
+          php-version: "8.4"
           tools: composer:v2
 
       - name: composer validate

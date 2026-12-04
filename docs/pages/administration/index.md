@@ -9,11 +9,11 @@ Everything is deployed from a **release**: a Git tag `vX.Y.Z` with one GitHub re
 | **thorny** (sensors) | AWS spot instances | one spot instance via AWS CLI: proof of concept, troubleshooting | [AWS Spot (CLI)](thorny/aws-spot-cli.md) |
 | | | spot instances via Terraform: any number of sensors in any regions | [AWS Spot one-time (Terraform)](thorny/aws-spot-terraform.md) |
 | | | interrupted sensors replaced twice a day by a systemd timer | [Automatic replenishment](thorny/replenish.md) |
-| **Analyser** | one Ubuntu 24.04 server, without Docker | `install-analyser.sh` from the release, runs nightly as a systemd timer | [Analyser](analyser.md) |
-| **Viewer** | one Ubuntu 24.04 server, without Docker (can be the analyser server) | `install-viewer.sh` from the release: an nginx site with PHP-FPM, plain HTTP | [Viewer](viewer.md) |
+| **Analyser** | one Debian 13 server, without Docker | `install-analyser.sh` from the release, runs nightly as a systemd timer | [Analyser](analyser.md) |
+| **Viewer** | one Debian 13 server, without Docker (can be the analyser server) | `install-viewer.sh` from the release: an nginx site with PHP-FPM, plain HTTP | [Viewer](viewer.md) |
 
 !!! tip "New here?"
-    The [Minimal setup deployment](minimal-setup.md) is a step-by-step tutorial: one S3 storage with three buckets, one Ubuntu server for Terraform, analyser and viewer, and one AWS account for the sensors.
+    The [Minimal setup deployment](minimal-setup.md) is a step-by-step tutorial: one S3 storage with three buckets, one Debian server for Terraform, analyser and viewer, and one AWS account for the sensors.
 
 What needs to be set up beforehand (AWS permissions, S3, VMs, tools) is described under [Requirements](requirements.md).
 
@@ -21,7 +21,7 @@ What needs to be set up beforehand (AWS permissions, S3, VMs, tools) is describe
 flowchart LR
     REL["GitHub release vX.Y.Z"]
     REL -->|"thorny_version / THORNY_VERSION"| SEN["Sensors<br/>(AWS Spot)"]
-    REL -->|install-analyser.sh| AN["Analyser server<br/>(Ubuntu 24.04)"]
+    REL -->|install-analyser.sh| AN["Analyser server<br/>(Debian 13)"]
     SEN -->|every 10 min| RAW[("S3: raw")]
     RAW -->|nightly| AN
     AN --> RES[("S3: daily, aggregated")]

@@ -203,22 +203,22 @@ ssh-keygen -l -f ~/.ssh/cthorny.pub   # type and bit length, e.g. "256 SHA256:�
 
 | Requirement | Value |
 |---|---|
-| Operating system | Ubuntu 24.04, amd64 or arm64, without Docker |
+| Operating system | Debian 13, amd64 or arm64, without Docker |
 | Access | root (sudo) |
 | RAM | at least `spark.driver_memory` (default `8g`) plus 2–4 GiB |
 | Disk | one day of raw data plus intermediate results |
 | Network | outbound to S3, GitHub, ISC, DNS; details under [Analyser → Requirements](analyser.md#requirements) |
 | zdns | installed by you beforehand, e.g. as `/usr/local/bin/zdns`, see [Analyser → zdns](analyser.md#zdns) |
 
-Python 3.12, Java 21, tshark/mergecap and the AWS CLI v2 you install as well, see [Analyser → Software](analyser.md#software) (with links to the installation guides). `install-analyser.sh` only creates the venv with the Python packages.
+Python 3.11 to 3.13, Java 21, tshark/mergecap and the AWS CLI v2 you install as well, see [Analyser → Software](analyser.md#software) (with links to the installation guides). `install-analyser.sh` only creates the venv with the Python packages.
 
 ## Viewer server {#viewer}
 
 | Requirement | Value |
 |---|---|
-| Operating system | Ubuntu 24.04, without Docker (can be the analyser server) |
+| Operating system | Debian 13, without Docker (can be the analyser server) |
 | Access | root (sudo) |
 | Network | inbound: the HTTP port (default 80); outbound: S3 endpoint of the `aggregated` store, GitHub during installation |
 | S3 | read-only keys for the `aggregated` store |
 
-nginx and PHP-FPM 8.3 with the extensions `curl`, `xml` and `mbstring` you install yourself, see [Viewer → Software](viewer.md#software) (with links to the installation guides). The viewer is served over plain HTTP; HTTPS needs a reverse proxy in front of it.
+nginx and PHP-FPM (≥ 8.2, Debian 13: 8.4) with the extensions `curl`, `xml` and `mbstring` you install yourself, see [Viewer → Software](viewer.md#software) (with links to the installation guides). The viewer is served over plain HTTP; HTTPS needs a reverse proxy in front of it.

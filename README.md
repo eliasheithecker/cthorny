@@ -28,9 +28,9 @@ To find out, cthorny runs sensors permanently on AWS spot instances in many regi
 
 ## Quick start
 
-Follow the **[Minimal setup deployment](https://eliasheithecker.github.io/cthorny/administration/minimal-setup/)** tutorial ([source](docs/pages/administration/minimal-setup.md)). It walks through a complete deployment from scratch: one S3 storage, one Ubuntu 24.04 server for Terraform, the analyser and the viewer, and one AWS account for the sensors.
+Follow the **[Minimal setup deployment](https://eliasheithecker.github.io/cthorny/administration/minimal-setup/)** tutorial ([source](docs/pages/administration/minimal-setup.md)). It walks through a complete deployment from scratch: one S3 storage, one Debian 13 server for Terraform, the analyser and the viewer, and one AWS account for the sensors.
 
-Releases (`vX.Y.Z`) contain all components and one install script per component: `install-analyser.sh` for a nightly analyser and `install-viewer.sh` for the website, both on Ubuntu 24.04.
+Releases (`vX.Y.Z`) contain all components and one install script per component: `install-analyser.sh` for a nightly analyser and `install-viewer.sh` for the website, both on Debian 13.
 
 ## Documentation
 

@@ -8,7 +8,7 @@ Everything else is up to you: the [software](#software) the analyser needs and t
 
 | What | Value | Why |
 |---|---|---|
-| Operating system | Linux with systemd; tested on **Ubuntu 24.04**, amd64 and arm64 | the commands below are for Ubuntu 24.04 |
+| Operating system | Linux with systemd; target system **Debian 13**, amd64 and arm64 | the commands below are for Debian 13 |
 | Access | root (sudo) | systemd units, system user |
 | RAM | at least `spark.driver_memory` (default `8g`) plus 2–4 GiB | Spark runs locally in one process |
 | Disk | room for one day of raw data plus intermediate results | the working directory of a day is deleted after the run (unless `cleanup.skip`) |
@@ -20,14 +20,14 @@ Install it before the analyser. The timer finds the programs in the default `PAT
 
 | Program | Version | Used for | Installation |
 |---|---|---|---|
-| Python with `venv` (`python3`) | 3.11 or 3.12 | the analyser itself; the install script creates the venv with `python3` | [python.org](https://www.python.org/downloads/), [venv](https://docs.python.org/3/library/venv.html) |
+| Python with `venv` (`python3`) | 3.11 to 3.13 (Debian 13: 3.13) | the analyser itself; the install script creates the venv with `python3` | [python.org](https://www.python.org/downloads/), [venv](https://docs.python.org/3/library/venv.html) |
 | Java (`java`) | 17 or 21 | Spark | [OpenJDK](https://openjdk.org/install/) |
 | `tshark`, `mergecap` | from Wireshark | reading and merging the pcaps | [Wireshark](https://www.wireshark.org/download.html) |
 | AWS CLI (`aws`) | v2 | all S3 transfers | [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) |
 | `zdns` | v2, tested with v2.1.1 | reverse DNS | [zdns](https://github.com/zmap/zdns), see [below](#zdns) |
 | `curl`, `tar` | – | the install script | preinstalled on most systems |
 
-On Ubuntu 24.04 (answer *No* when tshark asks whether non-superusers may capture packets):
+On Debian 13 (answer *No* when tshark asks whether non-superusers may capture packets):
 
 ```bash
 sudo apt-get install -y python3-venv openjdk-21-jre-headless tshark curl unzip
