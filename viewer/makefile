@@ -1,13 +1,9 @@
 .DEFAULT_GOAL := run
 
 PORT ?= 8000
-# Ergebnisverzeichnis mit aggregated/YYYY-MM-DD.json (ein AggregatedResult pro Stichtag),
-# relativ zu viewer/ oder absolut
-RESULTS_DIR ?= data/results
-# Tagesdatei, aus der `make sample-data` Beispiel-Aggregatdateien baut
-DAILY_FILE ?= ../analyser/tmp/results/daily_result.json
-# Anzahl der künstlichen Stichtage für die Beispieldaten
-SAMPLE_DAYS ?= 60
+# Bucket, Endpunkt, Zugangsdaten und Cache stehen in config.yaml (Vorlage: config.example.yaml)
+# Nur für `make clear-cache`, muss zu cache.dir in config.yaml passen
+CACHE_DIR ?= .cache
 
 PHP_IMAGE ?= php:8.4-cli
 COMPOSER_IMAGE ?= composer:2
@@ -16,10 +12,10 @@ DOCKER_RUN := docker run --rm -v "$(CURDIR)":/app -w /app
 # Lokales PHP/Composer verwenden, sonst auf Docker ausweichen
 ifneq ($(shell command -v php 2>/dev/null),)
 PHP := php
-SERVE := VIEWER_RESULTS_DIR="$(RESULTS_DIR)" php -S localhost:$(PORT) -t public
+SERVE := php -S localhost:$(PORT) -t public router.php
 else
 PHP := $(DOCKER_RUN) $(PHP_IMAGE) php
-SERVE := $(DOCKER_RUN) -it -p $(PORT):$(PORT) -e VIEWER_RESULTS_DIR="$(RESULTS_DIR)" $(PHP_IMAGE) php -S 0.0.0.0:$(PORT) -t public
+SERVE := $(DOCKER_RUN) -it -p $(PORT):$(PORT) $(PHP_IMAGE) php -S 0.0.0.0:$(PORT) -t public router.php
 endif
 
 ifneq ($(shell command -v composer 2>/dev/null),)
@@ -37,23 +33,35 @@ public/assets/%.svg: ../assets/%.svg
 
 assets: $(ASSETS)
 
-vendor/autoload.php: composer.json
+# Neue Abhängigkeiten in composer.json -> composer.lock aktualisieren, danach installieren
+composer.lock: composer.json
+	$(COMPOSER) update --no-interaction
+	touch $@
+
+vendor/autoload.php: composer.lock
 	$(COMPOSER) install --no-interaction
 	touch $@
 
 install: vendor/autoload.php
 
-run: vendor/autoload.php assets
-	@echo "Scanner-Quartett: http://localhost:$(PORT)  (Daten: $(RESULTS_DIR))"
+config.yaml:
+	@echo "config.yaml fehlt: cp config.example.yaml config.yaml und Zugangsdaten eintragen" >&2
+	@exit 1
+
+run: vendor/autoload.php assets config.yaml
+	@echo "Scanner-Quartett: http://localhost:$(PORT)  (Cache: $(CACHE_DIR))"
 	$(SERVE)
 
-sample-data:
-	python3 scripts/sample_data.py "$(DAILY_FILE)" "$(RESULTS_DIR)" --days $(SAMPLE_DAYS)
+# Zwischengespeicherte Dateien aus dem Bucket löschen, z. B. nach einem neuen Analyser-Lauf
+clear-cache:
+	rm -rf "$(CACHE_DIR)"
 
+# PHP-Syntax; shellcheck für das Installskript nur, wenn installiert (CI: .github/workflows/ci.yml)
 lint:
-	@find public src templates -name '*.php' -print0 | xargs -0 -n1 $(PHP) -l
+	@find router.php public src templates -name '*.php' -print0 | xargs -0 -n1 $(PHP) -l
+	@if command -v shellcheck >/dev/null; then shellcheck --severity=warning deploy/*.sh; fi
 
 clean:
 	rm -rf vendor public/assets
 
-.PHONY: install assets run sample-data lint clean
+.PHONY: install assets run clear-cache lint clean

@@ -46,10 +46,10 @@ def analyse_traffic(ctx: Context) -> None:
     ob der Handshake danach abgeschlossen wurde. Reine ACK-Pakete gehören zu einer
     bereits gezählten Verbindung und werden verworfen. Die Quell-IPs einer Gruppe
     stammen aus scanner_ips.tsv (t2_group_sanners); die Gruppe "unknown" wird nur
-    ausgewertet, wenn sie dort enthalten ist (ctx.analyse_unkown).
+    ausgewertet, wenn sie dort enthalten ist (analyse.analyse_unknown).
 
     Aufteilung voll / halboffen: Halboffen sind die SYNs aus half_open_events
-    (t1_identify_half_open_scanners: kein ACK innerhalb von FLOW_TIMEOUT), voll ist der Rest.
+    (t1_identify_half_open_scanners: kein ACK innerhalb von identify.half_open.flow_timeout), voll ist der Rest.
 
     Ausgabe (eine Zeile pro Gruppe, Schlüssel id + id_source wie in scanner_groups.tsv):
       id | id_source | scanned_ips |
@@ -176,7 +176,7 @@ def read_connection_attempts(ctx: Context, path: Path) -> DataFrame:
 
 
 def read_half_open_events(ctx: Context, path: Path) -> DataFrame:
-    """half_open_events.tsv: je Zeile ein SYN ohne ACK innerhalb von FLOW_TIMEOUT."""
+    """half_open_events.tsv: je Zeile ein SYN ohne ACK innerhalb von identify.half_open.flow_timeout."""
     return (
         ctx.spark.read
         .option("delimiter", "\t")

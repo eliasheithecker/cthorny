@@ -1,18 +1,12 @@
 import logging
 from collections import defaultdict, deque
-from pathlib import Path
 
 from utils import Context
 from models.paths import WorkingFiles
 
 log = logging.getLogger(__name__)
 
-# Timeout to consider a SYN half-open if no ACK arrives
-FLOW_TIMEOUT = 90.0 
-# Optional threshold: how many distinct (dst_ip, dst_port) must be hit to classify as scanner
-MIN_TARGETS = 1
-
-## detect SYNs that did not have a ACK followup within 90 seconds
+## detect SYNs that did not have a ACK followup within identify.half_open.flow_timeout seconds
 ## if they accur on a port that did have a handler deployed, that
 ## is considered a half open scan.
 def identify_half_open_scanners(ctx: Context) -> None:
@@ -25,6 +19,10 @@ def identify_half_open_scanners(ctx: Context) -> None:
         return
     
     input_file = ctx.workingPathOf(WorkingFiles.TCP_HANDSHAKE_MIN)
+    # Timeout to consider a SYN half-open if no ACK arrives
+    flow_timeout = ctx.config.identify.half_open.flow_timeout
+    # Optional threshold: how many distinct (dst_ip, dst_port) must be hit to classify as scanner
+    min_targets = ctx.config.identify.half_open.min_targets
     
     # flows: (src_ip, src_port, dst_ip, dst_port) -> deque of SYN timestamps
     flows = defaultdict(deque)
@@ -32,10 +30,10 @@ def identify_half_open_scanners(ctx: Context) -> None:
     targets = defaultdict(set)
 
     def expire_old(current_time, out_file):
-        """Expire SYNs older than FLOW_TIMEOUT and log as half-open events"""
+        """Expire SYNs older than flow_timeout and log as half-open events"""
         expired_flows = []
         for flow, syn_queue in flows.items():
-            while syn_queue and current_time - syn_queue[0] > FLOW_TIMEOUT:
+            while syn_queue and current_time - syn_queue[0] > flow_timeout:
                 ts = syn_queue.popleft()
                 src, sport, dst, dport = flow
                 out_file.write(f"{ts}\t{src}\t{sport}\t{dst}\t{dport}\n")
@@ -88,7 +86,7 @@ def identify_half_open_scanners(ctx: Context) -> None:
 
     print("Half-open event extraction complete.")
 
-    scanners = [src_ip for src_ip, dsts in targets.items() if len(dsts) >= MIN_TARGETS]
+    scanners = [src_ip for src_ip, dsts in targets.items() if len(dsts) >= min_targets]
     with open(output_scanners_file, "w") as f:
         for ip in sorted(scanners):
             f.write(ip + "\n")

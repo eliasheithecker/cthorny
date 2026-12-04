@@ -1,18 +1,7 @@
 import datetime as dt
 import logging
 
-from utils import (
-    AGGREGATED_RESULT_FILE,
-    AGGREGATED_RESULT_KIND,
-    DAILY_RESULT_FILE,
-    DAILY_RESULT_KIND,
-    RESULTS_PREFIX,
-    S3_PROFILE,
-    Context,
-    results_key,
-    run_aws_s3,
-    s3_uri,
-)
+from utils import DAILY_RESULT_FILE, Context, day_key, run_aws_s3, window_file
 from models import MAX_WINDOW_DAYS
 from models.paths import WorkingFiles
 
@@ -20,39 +9,51 @@ log = logging.getLogger(__name__)
 
 
 def download_daily_results(ctx: Context) -> None:
-    """Lädt per aws s3 sync die Tagesdateien der letzten MAX_WINDOW_DAYS Tage (längstes festes Fenster) bis as_of
-    und das Aggregat des Vortags nach aggregate/s3_results/ (Layout wie unter results/ im Bucket).
+    """Lädt per aws s3 sync
+    - die Tagesdateien der letzten MAX_WINDOW_DAYS Tage (längstes festes Fenster) bis as_of aus dem daily-Speicher
+      nach aggregate/s3_daily/ und
+    - das all-Fenster des Vortags (all.json) aus dem aggregated-Speicher nach aggregate/s3_aggregated/
+    (Layout jeweils wie unterhalb des Prefix im Bucket).
 
-    Fehlende Tage sind erlaubt und landen später in coverage.days_missing.
+    Fehlende Tage sind erlaubt und werden später in coverage.days_missing gezählt.
     """
-    results_dir = ctx.workingPathOf(WorkingFiles.AGGREGATE_S3_RESULTS_DIR)
-    results_dir.mkdir(parents=True, exist_ok=True)
-    log.debug("results_dir: %s", results_dir)
-    if not ctx.force_reload and any(results_dir.iterdir()):
-        log.info("aggregate/s3_results/ existiert bereits und --force-reload nicht gesetzt, überspringe Download")
+    daily_dir = ctx.workingPathOf(WorkingFiles.AGGREGATE_S3_DAILY_DIR)
+    aggregated_dir = ctx.workingPathOf(WorkingFiles.AGGREGATE_S3_AGGREGATED_DIR)
+    for d in (daily_dir, aggregated_dir):
+        d.mkdir(parents=True, exist_ok=True)
+    log.debug("daily_dir: %s, aggregated_dir: %s", daily_dir, aggregated_dir)
+    if not ctx.force_reload and (any(daily_dir.iterdir()) or any(aggregated_dir.iterdir())):
+        log.info("aggregate/s3_daily/ bzw. s3_aggregated/ existiert bereits und --force-reload nicht gesetzt, "
+                 "überspringe Download")
         return
 
+    daily_store = ctx.config.store("daily")
+    aggregated_store = ctx.config.store("aggregated")
     as_of = ctx.date_of_data
     days = [as_of - dt.timedelta(days=i) for i in range(MAX_WINDOW_DAYS)]
     previous_day = as_of - dt.timedelta(days=1)
-    log.info("Lade Tagesdateien %s bis %s und Aggregat vom %s aus %s (Profil: %s)",
-             days[-1], as_of, previous_day, s3_uri(RESULTS_PREFIX), S3_PROFILE or "aus Umgebung")
+    daily_keys = [day_key(d, DAILY_RESULT_FILE) for d in days]
+    previous_key = day_key(previous_day, window_file("all"))
 
-    includes = [
-        *(results_key(d, DAILY_RESULT_KIND, DAILY_RESULT_FILE) for d in days),
-        results_key(previous_day, AGGREGATED_RESULT_KIND, AGGREGATED_RESULT_FILE),
-    ]
+    log.info("Lade Tagesdateien %s bis %s aus %s", days[-1], as_of, daily_store.dir_uri())
     run_aws_s3(
-        "sync", f"{s3_uri(RESULTS_PREFIX)}/", str(results_dir),
+        daily_store, "sync", daily_store.dir_uri(), str(daily_dir),
         "--exclude", "*",
-        *(arg for pattern in includes for arg in ("--include", pattern)),
+        *(arg for key in daily_keys for arg in ("--include", key)),
+    )
+    log.info("Lade Aggregat vom %s aus %s", previous_day, aggregated_store.dir_uri())
+    run_aws_s3(
+        aggregated_store, "sync", aggregated_store.dir_uri(), str(aggregated_dir),
+        "--exclude", "*",
+        "--include", previous_key,
     )
 
-    daily = sum(1 for d in days if (results_dir / results_key(d, DAILY_RESULT_KIND, DAILY_RESULT_FILE)).is_file())
-    has_previous = (results_dir / results_key(previous_day, AGGREGATED_RESULT_KIND, AGGREGATED_RESULT_FILE)).is_file()
-    log.info("In %s: %d von %d Tagesdateien, Vortags-Aggregat %s",
-             results_dir, daily, len(days), "vorhanden" if has_previous else "fehlt")
+    daily = sum(1 for key in daily_keys if (daily_dir / key).is_file())
+    has_previous = (aggregated_dir / previous_key).is_file()
+    log.info("%d von %d Tagesdateien in %s, Vortags-Aggregat %s",
+             daily, len(days), daily_dir, "vorhanden" if has_previous else "fehlt")
 
     if daily == 0 and not has_previous:
         log.error("Weder Tagesdateien noch Vortags-Aggregat für %s gefunden", as_of.isoformat())
-        raise SystemExit(f"Keine Tagesdateien und kein Vortags-Aggregat für {as_of.isoformat()} in {results_dir}")
+        raise SystemExit(f"Keine Tagesdateien und kein Vortags-Aggregat für {as_of.isoformat()} "
+                         f"in {daily_dir} bzw. {aggregated_dir}")

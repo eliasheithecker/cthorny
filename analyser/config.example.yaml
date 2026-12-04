@@ -1,0 +1,98 @@
+# Konfiguration des Analysers. Als config.yaml neben dieser Datei ablegen (nicht in git, enthält Zugangsdaten).
+# Anderer Pfad: --config <datei> oder Umgebungsvariable ANALYSER_CONFIG.
+# Installation per install-analyser.sh: diese Vorlage liegt im Release als analyser-config.example.yaml und passt
+# nur zu dessen Version; die Config landet unter <dir>/config.yaml.
+#
+# s3: kein Default, jeder Speicher wird vollständig angegeben (es wird kein AWS-Profil und kein ~/.aws gelesen).
+#     Benötigt werden: daily-Workflow raw + daily, aggregate-Workflow daily + aggregated.
+# Alle übrigen Abschnitte sind optional; die hier eingetragenen Werte sind die Defaults aus dem Code.
+
+s3:
+  # Rohdaten der Sensoren: <prefix>/provider=…/region=…/ip=…/year=…/month=…/day=…/hour=…/
+  # benötigt s3:ListBucket und s3:GetObject
+  raw:
+    # S3-Endpunkt, z. B. ein S3-kompatibler Speicher wie Ceph RadosGW; "" = AWS
+    endpoint: https://<url>
+    # Region für die Signatur; bei S3-kompatiblem Speicher meist us-east-1
+    region: us-east-1
+    # Bucket im Pfad statt als Subdomain (für Ceph/MinIO true, für AWS false)
+    path_style: true
+    bucket: <raw-bucket>
+    # Ordner im Bucket; "" = Wurzel des Buckets
+    prefix: ""
+    access_key_id: "<key>"
+    secret_access_key: "<secret>"
+
+  # Tagesergebnisse: <prefix>/year=YYYY/month=MM/day=DD/daily_result.json
+  # daily schreibt (s3:PutObject), aggregate liest (s3:ListBucket, s3:GetObject)
+  daily:
+    endpoint: https://<url>
+    region: us-east-1
+    path_style: true
+    bucket: <daily-bucket>
+    prefix: ""
+    access_key_id: "<key>"
+    secret_access_key: "<secret>"
+
+  # Aggregierte Ergebnisse: <prefix>/year=YYYY/month=MM/day=DD/{last_7d,last_31d,last_365d,all,metadata}.json
+  # aggregate liest die all.json des Vortags und schreibt; der Viewer liest von hier
+  aggregated:
+    endpoint: https://<url>
+    region: us-east-1
+    path_style: true
+    bucket: <aggregated-bucket>
+    prefix: ""
+    access_key_id: "<key>"
+    secret_access_key: "<secret>"
+
+download:
+  # Zum Testen auf kleineren Daten: Muster für region=..., z. B. "fra1"; "*" = alle Regionen
+  region_filter: "*"
+
+pre_process:
+  # Nur Handler-Logs übernehmen, deren Sitzungsstart ("ts") in UTC auf den ausgewerteten Tag fällt
+  filter_by_date: true
+
+identify:
+  half_open:
+    # Sekunden ohne ACK, nach denen ein SYN als halboffen gilt
+    flow_timeout: 90.0
+    # So viele verschiedene (Ziel-IP, Ziel-Port) braucht eine IP, um als halboffener Scanner zu gelten
+    min_targets: 1
+  zdns:
+    result_verbosity: short
+    include_fields: [answer]
+    name_servers: [1.1.1.1, 1.0.0.1]
+    threads: 50
+    retries: 3
+    # Sekunden
+    timeout: 10
+  isc:
+    # Research-Scanner mit lastseen in [start, end]; start = end = ausgewerteter Tag
+    url: "https://isc.sans.edu/api/threatcategory/research/{start}/{end}"
+    user_agent: thorny-analyser
+    timeout_seconds: 60
+
+editorial:
+  # Redaktionelle Listen: scanners.csv, hostname_keyword.csv, hostname_exclude_list.csv
+  # local = aus local_dir lesen, url = bei jedem Lauf von <url>/<datei> herunterladen (Kopie unter interim/editorial/)
+  source: local
+  # "" = analyser/editorial; sonst absoluter oder zum aktuellen Verzeichnis relativer Pfad
+  local_dir: ""
+  # Basis-URL ohne Dateiname, nur für source: url,
+  # z. B. https://raw.githubusercontent.com/<owner>/<repo>/main/analyser/editorial
+  url: ""
+  timeout_seconds: 60
+
+analyse:
+  # true = Scanner ohne editorial_id/isc_id als Gruppe "unknown" mit auswerten, false = verwerfen
+  analyse_unknown: false
+
+cleanup:
+  # true = Working dir nach dem Lauf nicht löschen, Zwischenergebnisse werden beim nächsten Lauf weiterverwendet
+  skip: false
+
+spark:
+  master: "local[*]"
+  # lokal: Treiber = gesamter Prozess
+  driver_memory: 8g

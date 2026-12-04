@@ -1,22 +1,30 @@
 import logging
 
 from models import WorkingFiles
-from utils import AGGREGATED_RESULT_FILE, AGGREGATED_RESULT_KIND, S3_PROFILE, Context, results_uri, run_aws_s3
+from utils import Context, date_partition, run_aws_s3
+
+from ..s2_analyse.t2_write_aggregated_result import OUTPUT_FILES
 
 log = logging.getLogger(__name__)
 
 
 def upload_aggregated_result(ctx: Context) -> None:
-    """Lädt die aggregated.json nach s3://<bucket>/results/year=<YYYY>/month=<MM>/day=<DD>/aggregated/aggregated.json hoch.
+    """Lädt results/aggregated/ (<window>.json je Fenster + metadata.json) in den aggregated-Speicher
+    (s3.aggregated) nach <prefix>/year=<YYYY>/month=<MM>/day=<DD>/ hoch.
 
-    Eine bereits vorhandene Datei im Bucket wird überschrieben.
+    Bereits vorhandene Dateien im Bucket werden überschrieben.
     """
-    result_file = ctx.workingPathOf(WorkingFiles.AGGREGATED_RESULT_JSON)
-    if not result_file.exists():
-        log.warning("AggregatedResult JSON file does not exist: %s", result_file)
-        raise FileNotFoundError(f"AggregatedResult JSON file does not exist: {result_file}")
+    result_dir = ctx.workingPathOf(WorkingFiles.AGGREGATED_RESULTS_DIR)
+    missing = [f for f in OUTPUT_FILES if not (result_dir / f).is_file()]
+    if missing:
+        log.warning("Aggregierte Dateien fehlen in %s: %s", result_dir, missing)
+        raise FileNotFoundError(f"Aggregierte Dateien fehlen in {result_dir}: {missing}")
 
-    target = results_uri(ctx.date_of_data, AGGREGATED_RESULT_KIND, AGGREGATED_RESULT_FILE)
-    log.info("Lade %s nach %s hoch (Profil: %s)", result_file, target, S3_PROFILE or "aus Umgebung")
-    run_aws_s3("cp", str(result_file), target)
-    log.info("AggregatedResult hochgeladen: %s", target)
+    store = ctx.config.store("aggregated")
+    target = store.dir_uri(date_partition(ctx.date_of_data))
+    log.info("Lade %s nach %s hoch", result_dir, target)
+    run_aws_s3(
+        store, "cp", str(result_dir), target, "--recursive",
+        "--exclude", "*", *(arg for f in OUTPUT_FILES for arg in ("--include", f)),
+    )
+    log.info("%d aggregierte Dateien hochgeladen nach %s", len(OUTPUT_FILES), target)

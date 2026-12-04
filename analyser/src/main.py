@@ -5,7 +5,7 @@ from pathlib import Path
 
 from workflows.daily import daily_workflow
 from workflows.aggregate import aggregate_workflow
-from utils import Context, create_spark, setup_logging
+from utils import ConfigError, Context, config_path, create_spark, load_config, setup_logging
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +26,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=date.fromisoformat,
         default=datetime.now(UTC).date() - timedelta(days=1),
         help="Auszuwertender UTC-Tag als YYYY-MM-DD (Standard: gestern in UTC)",
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=None,
+        help="Konfigurationsdatei (Standard: $ANALYSER_CONFIG, sonst analyser/config.yaml; Vorlage: config.example.yaml)",
     )
     parser.add_argument(
         "--debug",
@@ -50,6 +56,20 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     setup_logging(debug=args.debug)
 
+    # Benötigte S3-Speicher je Workflow: daily liest raw und schreibt daily, aggregate liest daily und aggregated
+    need = set()
+    if args.only in (None, "daily"):
+        need |= {"raw", "daily"}
+    if args.only in (None, "aggregate"):
+        need |= {"daily", "aggregated"}
+    path = config_path(args.config)
+    try:
+        config = load_config(path, need=sorted(need))
+    except ConfigError as e:
+        raise SystemExit(f"Konfiguration {path}: {e}") from e
+    log.info("Konfiguration: %s", path)
+    log.debug("Konfiguration: %s", config)
+
     base_dir: Path = args.working_tmp_dir.resolve()
     if not base_dir.is_dir():
         raise SystemExit(f"working-tmp-dir existiert nicht: {base_dir}")
@@ -61,10 +81,10 @@ def main(argv: list[str] | None = None) -> None:
     log.debug("Argumente: %s", args)
     
     log.info(" ----  Initalisiere Spark")
-    spark = create_spark(debug=args.debug)
+    spark = create_spark(config.spark, debug=args.debug)
     log.info(" ---- abgeschlossen.")
     try:
-        ctx = Context(working_dir, spark, force_reload=args.force_reload, date_of_data=args.date)
+        ctx = Context(working_dir, spark, date_of_data=args.date, config=config, force_reload=args.force_reload)
         if args.only in (None, "daily"):
             daily_workflow(ctx)
         else:

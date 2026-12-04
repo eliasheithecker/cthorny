@@ -13,32 +13,42 @@ validation:
 
 nav:
   - Home: index.md
-  - Architecture:
-      - architecture/index.md
-      - thorny:
-          - architecture/thorny/index.md
-          - Go application: architecture/thorny/go-application.md
-          - Deploy scripts:
-              - architecture/thorny/scripts/index.md
-              - Startup: architecture/thorny/scripts/start.md
-              - Upload: architecture/thorny/scripts/upload.md
-              - Termination: architecture/thorny/scripts/termination.md
-      - Analyser:
-          - architecture/analyser/index.md
-          - Daily analysis: architecture/analyser/daily.md
-          - Aggregate analysis: architecture/analyser/aggregate.md
-      - Viewer: architecture/viewer.md
-  - Deployment:
-      - deployment/index.md
-      - Prerequisites: deployment/prerequisites.md
-      - Creating a release: deployment/release.md
-      - thorny:
-          - deployment/thorny/index.md
-          - Local: deployment/thorny/local.md
-          - AWS Spot (CLI): deployment/thorny/aws-spot-cli.md
-          - AWS Spot one-time (Terraform): deployment/thorny/aws-spot-terraform.md
-      - Analyser: deployment/analyser.md
-      - Viewer: deployment/viewer.md
+  # for everyone working on the code
+  - Developer:
+      - developer/index.md
+      - Architecture:
+          - developer/architecture/index.md
+          - thorny:
+              - developer/architecture/thorny/index.md
+              - Go application: developer/architecture/thorny/go-application.md
+              - Deploy scripts:
+                  - developer/architecture/thorny/scripts/index.md
+                  - Startup: developer/architecture/thorny/scripts/start.md
+                  - Upload: developer/architecture/thorny/scripts/upload.md
+                  - Termination: developer/architecture/thorny/scripts/termination.md
+          - Analyser:
+              - developer/architecture/analyser/index.md
+              - Daily analysis: developer/architecture/analyser/daily.md
+              - Aggregate analysis: developer/architecture/analyser/aggregate.md
+          - Viewer: developer/architecture/viewer.md
+      - Local development:
+          - developer/local.md
+          - thorny local test: developer/thorny-local.md
+      - Pipelines: developer/pipelines.md
+      - Creating a release: developer/release.md
+  # for everyone running cthorny
+  - Administration:
+      - administration/index.md
+      - Minimal setup deployment: administration/minimal-setup.md
+      - Requirements: administration/requirements.md
+      - Install:
+          - thorny:
+              - administration/thorny/index.md
+              - AWS Spot (CLI): administration/thorny/aws-spot-cli.md
+              - AWS Spot one-time (Terraform): administration/thorny/aws-spot-terraform.md
+              - Automatic replenishment: administration/thorny/replenish.md
+          - Analyser: administration/analyser.md
+          - Viewer: administration/viewer.md
   - Reference:
       - Data formats: reference/data-formats.md
       - Files on the sensor: reference/sensor-files.md
@@ -98,6 +108,29 @@ extra_css:
 plugins:
   - search:
       lang: en
+  # pages moved when the docs were split into Developer and Administration; old links keep working
+  - redirects:
+      redirect_maps:
+        architecture/index.md: developer/architecture/index.md
+        architecture/thorny/index.md: developer/architecture/thorny/index.md
+        architecture/thorny/go-application.md: developer/architecture/thorny/go-application.md
+        architecture/thorny/scripts/index.md: developer/architecture/thorny/scripts/index.md
+        architecture/thorny/scripts/start.md: developer/architecture/thorny/scripts/start.md
+        architecture/thorny/scripts/upload.md: developer/architecture/thorny/scripts/upload.md
+        architecture/thorny/scripts/termination.md: developer/architecture/thorny/scripts/termination.md
+        architecture/analyser/index.md: developer/architecture/analyser/index.md
+        architecture/analyser/daily.md: developer/architecture/analyser/daily.md
+        architecture/analyser/aggregate.md: developer/architecture/analyser/aggregate.md
+        architecture/viewer.md: developer/architecture/viewer.md
+        deployment/index.md: administration/index.md
+        deployment/prerequisites.md: administration/requirements.md
+        deployment/release.md: developer/release.md
+        deployment/thorny/index.md: administration/thorny/index.md
+        deployment/thorny/local.md: developer/thorny-local.md
+        deployment/thorny/aws-spot-cli.md: administration/thorny/aws-spot-cli.md
+        deployment/thorny/aws-spot-terraform.md: administration/thorny/aws-spot-terraform.md
+        deployment/analyser.md: administration/analyser.md
+        deployment/viewer.md: administration/viewer.md
 
 markdown_extensions:
   - admonition

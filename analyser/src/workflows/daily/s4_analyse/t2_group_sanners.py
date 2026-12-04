@@ -24,7 +24,7 @@ def group_scanners(ctx: Context) -> None:
     Gruppierung (in dieser Priorität):
       1. editorial_id   (gewinnt immer, auch wenn zusätzlich eine isc_id existiert)
       2. isc_id         (nur wenn keine editorial_id vorhanden ist)
-      3. alle übrigen IPs in der Gruppe "unknown" (nur wenn ctx.analyse_unkown, sonst verworfen)
+      3. alle übrigen IPs in der Gruppe "unknown" (nur mit analyse.analyse_unknown, sonst verworfen)
 
     scanner_groups.tsv (eine Zeile pro Gruppe):
       id | id_source | ip_count | editorial_suffix | editorial_type | isc_ids |
@@ -88,7 +88,7 @@ def write_tsv(df: DataFrame, path: Path) -> None:
 def load_scanners_with_group_id(ctx: Context, path: Path) -> DataFrame:
     """
     Liest die Scanner und vergibt die Gruppen-ID: editorial_id > isc_id > unknown.
-    Die Gruppe "unknown" bleibt nur erhalten, wenn ctx.analyse_unkown gesetzt ist.
+    Die Gruppe "unknown" bleibt nur erhalten, wenn analyse.analyse_unknown gesetzt ist.
     """
     scanners = read_tsv(ctx, path).select(
         "ip",
@@ -105,8 +105,8 @@ def load_scanners_with_group_id(ctx: Context, path: Path) -> DataFrame:
         .alias("id_source"),
     )
 
-    if not ctx.analyse_unkown:
-        log.info("analyse_unkown=False: Gruppe '%s' wird verworfen", UNKNOWN_ID)
+    if not ctx.config.analyse.analyse_unknown:
+        log.info("analyse.analyse_unknown=False: Gruppe '%s' wird verworfen", UNKNOWN_ID)
         scanners = scanners.filter(F.col("id_source") != UNKNOWN_ID)
     return scanners
 

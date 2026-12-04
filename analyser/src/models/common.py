@@ -5,7 +5,7 @@ from typing import Self
 
 from .levels import APPLICATION_LEVELS, TRANSPORT_MAX, ApplicationLevel, Protocol, TransportLevel
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 1
 
 # id aus scanners.csv
 ActorId = str

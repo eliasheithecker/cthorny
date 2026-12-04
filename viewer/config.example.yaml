@@ -1,0 +1,25 @@
+# Konfiguration des Viewers. Als config.yaml neben dieser Datei ablegen (nicht in git, enthält Zugangsdaten).
+# Anderer Pfad: Umgebungsvariable VIEWER_CONFIG.
+
+s3:
+  # S3-Endpunkt, z. B. ein S3-kompatibler Speicher wie Ceph RadosGW; leer = AWS
+  endpoint: https://<url>
+  # Region für die Signatur; bei S3-kompatiblem Speicher meist us-east-1
+  region: us-east-1
+  # Bucket im Pfad statt als Subdomain (für Ceph/MinIO true, für AWS false)
+  path_style: true
+  # aggregated-Speicher des Analysers (s3.aggregated in analyser/config.yaml)
+  bucket: <aggregated-bucket>
+  # Ordner der Ergebnisse im Bucket, wie s3.aggregated.prefix im Analyser; leer = Wurzel des Buckets
+  prefix: ""
+  # Zugangsdaten; benötigt s3:GetObject auf den Prefix und s3:ListBucket auf den Bucket
+  access_key_id: "<key>"
+  secret_access_key: "<secret>"
+
+cache:
+  # Ablage der Dateien aus dem Bucket, relativ zu viewer/ oder absolut (make clear-cache leert sie)
+  dir: .cache
+  # Gültigkeit der Dateien in Sekunden (1 Tag)
+  ttl: 86400
+  # Gültigkeit des jüngsten Stichtags in Sekunden (1 Stunde); danach wird erneut im Bucket gesucht
+  latest_ttl: 3600

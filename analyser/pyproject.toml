@@ -6,6 +6,8 @@ requires-python = ">=3.11,<3.13" # 3.12.16 für Notebook
 dependencies = [
     "pyspark>=4.0",
     "pandas<3",
+    "pyyaml>=6",
+    "tldextract>=5",
 ]
 # "pandas<3" pyspark pyarrow ipykernel fürs Notebook funktioniert
 
@@ -38,4 +40,17 @@ py-modules = ["main"]
 
 [tool.setuptools.package-data]
 "utils" = ["multiple.ini"]
-"workflows.daily.s3_identify" = ["scanners.csv"]
+
+[tool.ruff]
+target-version = "py311"
+src = ["src"]
+
+[tool.ruff.lint]
+# Ruff-Standardregeln (E4, E7, E9, F), siehe .github/workflows/ci.yml
+select = ["E4", "E7", "E9", "F"]
+# PySpark: F.col("x") == True baut einen Spaltenausdruck; "is True" oder "if F.col(...)" funktioniert dort nicht
+ignore = ["E712"]
+
+[tool.ruff.lint.per-file-ignores]
+# __init__.py exportiert die Schritte und Hilfsfunktionen des Pakets weiter (from .x import y)
+"__init__.py" = ["F401"]

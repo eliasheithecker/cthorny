@@ -4,7 +4,7 @@
 # terminating an instance does not trigger the spot warning, so spot-watch never notices.
 #   ./teardown-all.sh <ssh-private-key> [sensor ...]   e.g. ./teardown-all.sh ~/.ssh/cthorny eu-central-1-0
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 
 key=${1:?usage: $0 <ssh-private-key> [sensor ...]}
 shift

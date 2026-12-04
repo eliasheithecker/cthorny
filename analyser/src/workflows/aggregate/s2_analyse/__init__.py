@@ -1,4 +1,4 @@
-"""Tagesdateien zu den Zeitfenstern zusammenführen und als AggregatedResult speichern."""
+"""Tagesdateien zu den Zeitfenstern zusammenführen und je Fenster sowie als metadata.json speichern."""
 
 import logging
 

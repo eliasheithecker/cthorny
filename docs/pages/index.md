@@ -30,15 +30,15 @@ flowchart LR
 
     Honeypot written in Go. Responds on SSH (22), Telnet (23), SMTP (25) and LDAP (389) and logs every interaction as JSONL.
 
-    [:octicons-arrow-right-24: Sensor](architecture/thorny/index.md)
+    [:octicons-arrow-right-24: Sensor](developer/architecture/thorny/index.md)
 
--   :material-cloud-upload-outline: **Deployment**
+-   :material-cloud-upload-outline: **Administration**
 
     ---
 
-    Turns a cloud VM into a sensor: bootstrap, upload to S3, clean shutdown on a spot interruption. Terraform launches the sensors in any AWS regions.
+    Installing and running cthorny from a release: Terraform launches the sensors in any AWS regions, an install script sets up the nightly analyser on an Ubuntu server.
 
-    [:octicons-arrow-right-24: Deployment](deployment/index.md)
+    [:octicons-arrow-right-24: Administration](administration/index.md)
 
 -   :material-chart-timeline-variant: **Analyser**
 
@@ -46,7 +46,7 @@ flowchart LR
 
     Nightly analysis with PySpark. Maps source IPs to scanners, computes interaction levels and writes daily files and time windows (7, 31, 365 days, all time).
 
-    [:octicons-arrow-right-24: Analyser](architecture/analyser/index.md)
+    [:octicons-arrow-right-24: Analyser](developer/architecture/analyser/index.md)
 
 -   :material-cards-outline: **Viewer**
 
@@ -54,19 +54,23 @@ flowchart LR
 
     PHP website ("Scanner Quartett") that shows the aggregated results as one card per scanner.
 
-    [:octicons-arrow-right-24: Viewer](architecture/viewer.md)
+    [:octicons-arrow-right-24: Viewer](developer/architecture/viewer.md)
 
 </div>
 
-How the parts fit together is described under [Architecture](architecture/index.md).
+How the parts fit together is described under [Architecture](developer/architecture/index.md).
 
 ## Quick start
 
 | I want to … | Command | More |
 |---|---|---|
-| launch sensors on AWS | `terraform apply` in `thorny/deploy/aws-spot-one-time` | [Terraform](deployment/thorny/aws-spot-terraform.md) |
-| analyse one day | `make -C analyser run ARGS="--date 2026-11-29"` | [Analyser](architecture/analyser/index.md) |
-| look at the results | `make -C viewer run` | [Viewer](architecture/viewer.md#running-locally) |
+| deploy everything from scratch | step by step: S3, one server, AWS | [Minimal setup deployment](administration/minimal-setup.md) |
+| launch sensors on AWS | `terraform apply` in `thorny/deploy/aws-spot-one-time` | [Terraform](administration/thorny/aws-spot-terraform.md) |
+| run the analyser every night on a server | `sudo bash install-analyser.sh --config config.yaml --dir /opt/cthorny-analyser` | [Install → Analyser](administration/analyser.md) |
+| analyse one day locally | `make -C analyser run ARGS="--date 2026-11-29"` | [Local development](developer/local.md) |
+| publish the results on a server | `sudo bash install-viewer.sh --config config.yaml --dir /opt/cthorny-viewer` | [Install → Viewer](administration/viewer.md) |
+| look at the results locally | `make -C viewer run` | [Viewer](developer/architecture/viewer.md#running-locally) |
+| work on the code | `make -C thorny lint test`, `make -C analyser lint test`, `make -C viewer lint` | [Developer](developer/index.md) |
 
 ## Acknowledgements
 

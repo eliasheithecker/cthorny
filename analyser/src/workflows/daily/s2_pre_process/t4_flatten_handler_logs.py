@@ -13,9 +13,8 @@ from models.paths import WorkingFiles
 
 log = logging.getLogger(__name__)
 
-# Wenn True, werden nur Handler-Logs übernommen, deren Sitzungsstart ("ts", Unix-Sekunden)
-# in UTC auf ctx.date_of_data fällt. Logs ohne gültiges "ts" werden dann verworfen.
-FILTER_BY_DATE = True
+# Mit pre_process.filter_by_date (config.yaml) werden nur Handler-Logs übernommen, deren Sitzungsstart
+# ("ts", Unix-Sekunden) in UTC auf ctx.date_of_data fällt. Logs ohne gültiges "ts" werden dann verworfen.
 
 
 def flatten_handler_logs(ctx: Context) -> None:
@@ -82,6 +81,7 @@ def flatten_headers_in_logs(ctx: Context) -> None:
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     log.debug("ouput_dir created: %s", output_dir)
     
+    filter_by_date = ctx.config.pre_process.filter_by_date
     glob_pattern = str(ctx.workingPathOf(WorkingFiles.HANDLERS_DIR)) + "/*.jsonl"
     log.debug("glob_pattern: %s", glob_pattern)
     
@@ -99,12 +99,12 @@ def flatten_headers_in_logs(ctx: Context) -> None:
             for line in f:
                 if line.strip():
                     record = json.loads(line)
-                    if FILTER_BY_DATE and not is_on_date(record, ctx.date_of_data):
+                    if filter_by_date and not is_on_date(record, ctx.date_of_data):
                         dropped += 1
                         continue
                     records.append(flatten_headers(record))
         
-        if FILTER_BY_DATE:
+        if filter_by_date:
             log.debug("Dropped %d records not from %s in %s", dropped, ctx.date_of_data, filename)
         log.debug("Flattened headers in %s", filename)
         # Write to new directory

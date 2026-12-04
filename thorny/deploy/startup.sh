@@ -4,7 +4,7 @@
 # Based on CAIDA cloudtelescope-public scripts/startup.sh. See deploy/README.md.
 #
 # Environment:
-#   THORNY_VERSION      git tag of the release to deploy (e.g. thorny-v0.1.0). Scripts and binaries are fetched
+#   THORNY_VERSION      git tag of the release to deploy (e.g. v0.2.0). Scripts and binaries are fetched
 #                       for exactly this tag. Required unless BASE_URL and THORNY_RELEASE_URL are both set.
 #   BASE_URL            where the deploy scripts are fetched from (curl, file:// works)
 #   THORNY_RELEASE_URL  where thorny-linux-<arch> and aws-config.yaml are fetched from

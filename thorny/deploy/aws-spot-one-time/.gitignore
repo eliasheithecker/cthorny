@@ -7,3 +7,5 @@ terraform.tfvars
 *.tfplan
 .terraform/
 crash.log
+# lock file of replenish.sh
+.replenish.lock

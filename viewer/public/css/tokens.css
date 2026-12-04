@@ -53,8 +53,10 @@
   --warning: light-dark(#a66300, #f0b45c);
   --error: light-dark(#c33333, #ff6b6b);
   --ok: light-dark(#2f7d2f, #6cc46c);
-  --full: #2f9aa3;
-  --half: #e8a54b;
+  /* connections with full handshake / half-open: split bar, legend and timeline chart
+     (validated with the dataviz palette checks in both modes) */
+  --full: light-dark(#0095a3, #1fa9b5);
+  --half: light-dark(#c2770a, #c2882e);
   --tag-bg: light-dark(#0000000f, #ffffff14);
   --tag-warn-bg: light-dark(#fde6c8, #4a3415);
   --tag-warn-fg: light-dark(#8a4b00, #f6c886);

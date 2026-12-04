@@ -1,10 +1,10 @@
 # Files on the sensor
 
-This page lists everything the [deploy scripts](../architecture/thorny/scripts/index.md) create or modify on an instance. It helps with troubleshooting via SSH (`ssh -p 28763 ubuntu@<ip>`, then `sudo -i`). Almost everything lives under `/root` and is readable by root only.
+This page lists everything the [deploy scripts](../developer/architecture/thorny/scripts/index.md) create or modify on an instance. It helps with troubleshooting via SSH (`ssh -p 28763 ubuntu@<ip>`, then `sudo -i`). Almost everything lives under `/root` and is readable by root only.
 
 ## Lifecycle state: /root/config
 
-On every boot, `startup.sh` writes its arguments and the lifecycle state to `/root/config/`. The scripts read the values with `cfg <name>` from [`lib.sh`](../architecture/thorny/scripts/index.md#libsh).
+On every boot, `startup.sh` writes its arguments and the lifecycle state to `/root/config/`. The scripts read the values with `cfg <name>` from [`lib.sh`](../developer/architecture/thorny/scripts/index.md#libsh).
 
 | File | Contents | written by |
 |---|---|---|
@@ -81,4 +81,4 @@ In normal operation, only the files of the current window are here. If more accu
 
 ## Secrets on the instance
 
-The S3 keys and the webhook password are stored in plain text in several places: `/root/config/storage*.txt`, `/root/config/webhookPw.txt`, `/root/config/aws/credentials`, `/etc/webhook.json` and the user data under `/var/lib/cloud/instance/user-data.txt`. In addition, any process on the instance can retrieve them via IMDS (`/latest/user-data`). See [Secrets](../deployment/thorny/index.md#secrets).
+The S3 keys and the webhook password are stored in plain text in several places: `/root/config/storage*.txt`, `/root/config/webhookPw.txt`, `/root/config/aws/credentials`, `/etc/webhook.json` and the user data under `/var/lib/cloud/instance/user-data.txt`. In addition, any process on the instance can retrieve them via IMDS (`/latest/user-data`). See [Secrets](../administration/thorny/index.md#secrets).

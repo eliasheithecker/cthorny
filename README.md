@@ -28,11 +28,9 @@ To find out, cthorny runs sensors permanently on AWS spot instances in many regi
 
 ## Quick start
 
-```bash
-make -C analyser run ARGS="--date 2026-11-29"             # analyse one day
-make -C viewer run                                        # view results on http://localhost:8000
-cd thorny/deploy/aws-spot-one-time && terraform apply     # launch sensors on AWS
-```
+Follow the **[Minimal setup deployment](https://eliasheithecker.github.io/cthorny/administration/minimal-setup/)** tutorial ([source](docs/pages/administration/minimal-setup.md)). It walks through a complete deployment from scratch: one S3 storage, one Ubuntu 24.04 server for Terraform, the analyser and the viewer, and one AWS account for the sensors.
+
+Releases (`vX.Y.Z`) contain all components and one install script per component: `install-analyser.sh` for a nightly analyser and `install-viewer.sh` for the website, both on Ubuntu 24.04.
 
 ## Documentation
 
@@ -44,7 +42,11 @@ Locally:
 make -C docs      # http://localhost:8000
 ```
 
-The docs cover architecture, deployment (local, AWS CLI, Terraform), prerequisites and data formats.
+The docs are split by audience:
+
+- **Developer:** architecture, local development, pipelines (CI, release), creating a release
+- **Administration:** requirements, installing and running thorny (AWS CLI, Terraform), the analyser and the viewer
+- **Reference:** data formats, files on the sensor
 
 ## Acknowledgements
 

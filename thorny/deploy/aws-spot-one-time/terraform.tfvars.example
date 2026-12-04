@@ -1,6 +1,6 @@
 # Copy to terraform.tfvars (git-ignored, contains secrets) and fill in.
 
-thorny_version = "thorny-v0.1.0"
+thorny_version = "v0.2.0"
 
 # Sensors per region. Set to 0 or remove a region to delete its sensors.
 instances = {

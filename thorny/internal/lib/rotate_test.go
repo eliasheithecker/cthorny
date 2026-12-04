@@ -22,7 +22,11 @@ func TestRotatingWriterAlignsToIntervals(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer w.Close()
+	defer func() {
+		if err := w.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
 
 	// 2026-11-18 10:13:20 UTC -> window starts at 10:10:00 UTC
 	now := time.Date(2026, 11, 18, 10, 13, 20, 0, time.UTC)
